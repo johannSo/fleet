@@ -1,6 +1,6 @@
 # fleet control panel
 
-A Next.js control panel for every machine in its inventory, in Tokyo Night. Run it on an always-on machine on your home network and open **http://&lt;that machine&gt;:4747**. See [Running it on an always-on machine](#running-it-on-an-always-on-machine).
+A Next.js control panel for every machine in its inventory, in black and white plus one accent colour you pick, light or dark. Run it on an always-on machine on your home network and open **http://&lt;that machine&gt;:4747**. See [Running it on an always-on machine](#running-it-on-an-always-on-machine).
 
 - **Inventory**: machines live in the panel's database, not in a file. **Add machine** (sidebar +, Overview, Machines, Ctrl+K) takes a name and how to reach it (host, user, port); the pencil on a machine edits what it's for, location, notes and extra addresses. Everything that can be detected is indexed over ssh instead of typed in: model, CPU, RAM, GPU, disks, battery health, OS and desktop, kernel, network interfaces and addresses, the wired MAC for Wake-on-LAN, Docker containers, listening ports and user services. See [Inventory and indexing](#inventory-and-indexing).
 - **Claude skill**: generated from the inventory on the **Claude skill** page. Install it with a one-time command or download it. See [Claude skill](#claude-skill).
@@ -12,6 +12,7 @@ A Next.js control panel for every machine in its inventory, in Tokyo Night. Run 
 - **Custom scripts need approving on the machine**: a machine's update script and your saved commands only run on machines that approved them, by running a command there that the panel shows you. See [Custom scripts](#custom-scripts).
 - **AI proxy**: one OpenAI, Anthropic and Gemini compatible endpoint (`http://<panel machine>:8317/v1`) for your Claude, ChatGPT/Codex, Antigravity and Grok subscriptions, plus any API keys. It is [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) running unchanged as its own service; the panel is its control panel. See [AI proxy](#ai-proxy).
 - **Command palette**: <kbd>Ctrl</kbd>+<kbd>K</kbd> jumps to machines and runs any action.
+- **Appearance**: **Settings › Appearance** picks the theme (light, dark or match system) and the accent colour (blue, green, orange, violet, pink or mono). It's saved per device in the browser, so the laptop and the phone can each look different.
 
 ## Run it
 

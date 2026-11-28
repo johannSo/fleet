@@ -27,7 +27,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-bb9af7?style=flat-square&labelColor=1a1b26" /></a>
   <img alt="Next.js 16" src="https://img.shields.io/badge/next.js-16-7dcfff?style=flat-square&labelColor=1a1b26&logo=nextdotjs&logoColor=c0caf5" />
   <img alt="Go agent" src="https://img.shields.io/badge/agent-go-7dcfff?style=flat-square&labelColor=1a1b26&logo=go&logoColor=c0caf5" />
-  <a href="https://github.com/folke/tokyonight.nvim"><img alt="Theme: Tokyo Night" src="https://img.shields.io/badge/theme-tokyo_night-9ece6a?style=flat-square&labelColor=1a1b26" /></a>
+  <img alt="Theme: black and white plus one accent" src="https://img.shields.io/badge/theme-mono_%2B_accent-2f6bff?style=flat-square&labelColor=0a0a0b" />
 </p>
 
 <br />

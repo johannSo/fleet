@@ -40,7 +40,7 @@ It is built on plain ssh, plus an optional report-only agent (`fleet-agent`) tha
 
 ## Capabilities and Constraints
 
-- Screens: Overview (live CPU, memory, disk, temperature, network, uptime, pending updates, reboot-required, failed units), Machines, per-machine node view (with indexed hardware and notes), Network (machines by subnet, as a map or a list), Add/Edit machine, Claude skill, Activity, AI proxy (Overview, Accounts, API keys, Models, Usage, Traffic, Logs, Settings), Account (password, two-factor), login/pairing, Add a device.
+- Screens: Overview (live CPU, memory, disk, temperature, network, uptime, pending updates, reboot-required, failed units), Machines, per-machine node view (with indexed hardware and notes), Network (machines by subnet, as a map or a list), Add/Edit machine, Claude skill, Activity, AI proxy (Overview, Accounts, API keys, Models, Usage, Traffic, Logs, Settings), Settings (Account, Appearance, Devices, Updates), Account (password, two-factor), login/pairing, Add a device.
 - AI proxy: CLIProxyAPI (git submodule, unmodified) runs inside the Fleet container, started and supervised by the panel; the panel is its only UI and keeps its usage history. Traffic keeps every request through the proxy in full in ClickHouse (prompt, answer, each upstream attempt), searchable and live.
 - Release check: the panel checks GitHub releases every few hours and shows when a newer version is out, with the upgrade command. `FLEET_UPDATE_CHECK=0` turns it off.
 - Terminal dock with persistent PTY sessions (reattach with scrollback); full-screen on phones with an extra-keys row.
@@ -53,7 +53,8 @@ It is built on plain ssh, plus an optional report-only agent (`fleet-agent`) tha
 ## Brand Commitments
 
 - **Name:** Fleet (manifest: "Fleet — control panel").
-- **Tokyo Night is binding.** The panel uses the Tokyo Night (night) palette (folke/tokyonight.nvim), as defined in `panel/app/globals.css`. Confirmed by the owner as part of the product's identity.
+- **Black and white plus one accent.** Black chrome (sidebar and the frame around the page) holds a white main panel; cards are paper with their content pressed into a grey well. One accent colour, chosen by the operator in Settings › Appearance (blue by default; green, orange, violet, pink, or mono, where the ink is the accent), marks the main action of a view, what is selected, chart lines, meters and counts. Everything else is ink on paper. Status colours (green, amber, red) appear only as small dots and badges, and on usage at 80% / 90% and up. Light and dark themes, plus "match system". Tokens live in `panel/app/globals.css`. This replaces Tokyo Night, with the owner's approval.
+- **Type:** Geist for the interface and figures, Geist Mono for machine names, addresses and values. Both are served by the panel itself (no font CDN).
 - Voice: plain, direct, operator-to-operator, as in the README. Short labels, concrete instructions.
 
 ## Evidence on Hand
