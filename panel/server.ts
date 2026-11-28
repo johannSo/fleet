@@ -362,7 +362,7 @@ function phoneHosts(): string[] {
 }
 
 async function qr(text: string) {
-  return QRCode.toString(text, { type: "svg", margin: 4, errorCorrectionLevel: "M", color: { dark: "#16161e", light: "#ffffff" } });
+  return QRCode.toString(text, { type: "svg", margin: 4, errorCorrectionLevel: "M", color: { dark: "#0a0a0b", light: "#ffffff" } });
 }
 
 async function handleAuth(req: IncomingMessage, res: ServerResponse, pathname: string, secure: boolean): Promise<boolean> {

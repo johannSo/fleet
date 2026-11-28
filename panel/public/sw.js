@@ -1,6 +1,6 @@
 // Fleet panel service worker: makes the app installable and keeps the shell
 // available offline. Live data (/api, /ws) always goes to the network.
-const VERSION = "fleet-v1";
+const VERSION = "fleet-v2";
 const SHELL = ["/offline.html", "/icons/icon-192.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

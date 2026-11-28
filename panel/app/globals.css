@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
-/* Tokyo Night (night) — https://github.com/folke/tokyonight.nvim */
+/*
+ * Fleet: black and white plus one accent colour the user picks (Settings › Appearance).
+ *
+ * The @theme block holds the light values, so Tailwind generates bg-paper, text-fg-3,
+ * border-line, bg-accent and friends. Tailwind 4 utilities read var(--color-…), so the
+ * [data-theme] and [data-accent] blocks below (set on <html> before first paint, see
+ * lib/appearance.ts) restyle everything at runtime.
+ */
 @theme {
   --color-*: initial;
   --color-transparent: transparent;
@@ -8,53 +15,60 @@
   --color-white: #ffffff;
   --color-black: #000000;
 
-  /* surfaces, darkest → lightest */
-  --color-void: #111219;
-  --color-bg: #16161e;
-  --color-panel: #1a1b26;
-  --color-raised: #1f2335;
-  --color-hover: #24283b;
-  --color-hl: #292e42;
-  --color-sel: #283457;
+  /* chrome: the sidebar and the frame around the main panel */
+  --color-chrome: #0a0a0b;
+  --color-chrome-raised: #1a1a1d;
+  --color-chrome-line: #26262a;
+  --color-chrome-fg: #f4f4f5;
+  --color-chrome-fg-2: #a1a1aa;
+  --color-chrome-fg-3: #8b8b94;
 
-  /* lines */
-  --color-line: #222436;
-  --color-line-2: #2a2e44;
-  --color-line-3: #3b4261;
+  /* surfaces */
+  --color-paper: #ffffff;
+  --color-paper-2: #fbfbfc;
+  --color-well: #f4f4f5;
+  --color-well-2: #eaeaec;
+  --color-line: #e6e6e9;
+  --color-line-strong: #d4d4d8;
 
-  /* text */
-  --color-fg: #c0caf5;
-  --color-fg-2: #a9b1d6;
-  --color-fg-3: #8f98c4;
-  --color-fg-4: #8088b0;
-  --color-fg-5: #646d96;
-  --color-fg-6: #414868; /* rules and decoration only, never text */
+  /* text: fg-4 is decoration only, never body text */
+  --color-fg: #0a0a0b;
+  --color-fg-2: #3f3f46;
+  --color-fg-3: #6b6b74;
+  --color-fg-4: #a1a1aa;
 
-  /* accents */
-  --color-blue: #7aa2f7;
-  --color-blue-deep: #3d59a1;
-  --color-cyan: #7dcfff;
-  --color-sky: #2ac3de;
-  --color-ice: #89ddff;
-  --color-magenta: #bb9af7;
-  --color-purple: #9d7cd8;
-  --color-pink: #ff007c;
-  --color-orange: #ff9e64;
-  --color-yellow: #e0af68;
-  --color-green: #9ece6a;
-  --color-teal: #73daca;
-  --color-aqua: #1abc9c;
-  --color-red: #f7768e;
-  --color-red-deep: #db4b4b;
+  /* accent: the user's choice, blue by default */
+  --color-accent: #2f6bff;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #eaf0ff;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, "SF Mono", monospace;
+  /* status: small dots and badges, and usage at 80% / 90% and up */
+  --color-ok: #16a34a;
+  --color-warn: #d97706;
+  --color-bad: #dc2626;
 
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  /* bubbly card bevel */
+  --color-bevel-light: rgba(255, 255, 255, 0.95);
+  --color-bevel-shade: rgba(10, 10, 20, 0.07);
+
+  --font-sans: var(--font-geist), "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), "Geist Mono", ui-monospace, monospace;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-figure: 34px;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 13px;
+  --radius-lg: 20px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
 
   --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
   --animate-fade-up: fade-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -62,8 +76,8 @@
   --animate-spin-slow: spin 1.4s linear infinite;
 
   @keyframes pulse-dot {
-    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
-    50% { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, transparent); }
+    0%, 100% { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 18%, transparent); }
+    50% { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 6%, transparent); }
   }
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(6px); }
@@ -82,13 +96,106 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   --dock-h: 0px;
+  --chart-fill: 0.08;
+
+  /* accent picker swatches (always shown together); outside @theme because no utility uses them */
+  --color-swatch-blue: #2f6bff;
+  --color-swatch-green: #0f9d58;
+  --color-swatch-orange: #f05a1a;
+  --color-swatch-violet: #7a4dff;
+  --color-swatch-pink: #e3407f;
+  --color-swatch-mono: #0a0a0b;
 }
+
+/* ---------- light (repeated so a light island can sit inside the dark theme, e.g. theme previews) ---------- */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-chrome: #0a0a0b;
+  --color-chrome-raised: #1a1a1d;
+  --color-chrome-line: #26262a;
+
+  --color-paper: #ffffff;
+  --color-paper-2: #fbfbfc;
+  --color-well: #f4f4f5;
+  --color-well-2: #eaeaec;
+  --color-line: #e6e6e9;
+  --color-line-strong: #d4d4d8;
+
+  --color-fg: #0a0a0b;
+  --color-fg-2: #3f3f46;
+  --color-fg-3: #6b6b74;
+  --color-fg-4: #a1a1aa;
+
+  --color-accent: #2f6bff;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #eaf0ff;
+
+  --color-ok: #16a34a;
+  --color-warn: #d97706;
+  --color-bad: #dc2626;
+
+  --color-bevel-light: rgba(255, 255, 255, 0.95);
+  --color-bevel-shade: rgba(10, 10, 20, 0.07);
+
+  --color-swatch-mono: #0a0a0b;
+  --chart-fill: 0.08;
+}
+
+/* ---------- dark ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-chrome: #000000;
+  --color-chrome-raised: #141416;
+  --color-chrome-line: #1f1f22;
+
+  --color-paper: #121214;
+  --color-paper-2: #101012;
+  --color-well: #1a1a1d;
+  --color-well-2: #232326;
+  --color-line: #26262a;
+  --color-line-strong: #34343a;
+
+  --color-fg: #f4f4f5;
+  --color-fg-2: #d4d4d8;
+  --color-fg-3: #a1a1aa;
+  --color-fg-4: #6b6b74;
+
+  --color-accent: #4d82ff;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #16213d;
+
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-bad: #f05252;
+
+  --color-bevel-light: rgba(255, 255, 255, 0.06);
+  --color-bevel-shade: rgba(0, 0, 0, 0.55);
+
+  --color-swatch-mono: #f4f4f5;
+  --chart-fill: 0.14;
+}
+
+/* ---------- accents ---------- */
+[data-accent="green"]  { --color-accent: #0f9d58; --color-accent-soft: #e3f5eb; }
+[data-accent="orange"] { --color-accent: #f05a1a; --color-accent-soft: #feece3; }
+[data-accent="violet"] { --color-accent: #7a4dff; --color-accent-soft: #efeaff; }
+[data-accent="pink"]   { --color-accent: #e3407f; --color-accent-soft: #fce8f0; }
+/* Mono: the accent is the ink colour (black on light, white on dark) */
+[data-accent="mono"]   { --color-accent: var(--color-fg); --color-accent-ink: var(--color-paper); --color-accent-soft: var(--color-well-2); }
+
+[data-theme="dark"][data-accent="green"]  { --color-accent: #1fb36b; --color-accent-soft: #12291c; }
+[data-theme="dark"][data-accent="orange"] { --color-accent: #ff6a2b; --color-accent-soft: #3a1d10; }
+[data-theme="dark"][data-accent="violet"] { --color-accent: #9a7bff; --color-accent-soft: #221a3d; }
+[data-theme="dark"][data-accent="pink"]   { --color-accent: #f0609a; --color-accent-soft: #3a1626; }
+[data-theme="dark"][data-accent="mono"]   { --color-accent: var(--color-fg); --color-accent-ink: var(--color-paper); --color-accent-soft: var(--color-well-2); }
 
 html,
 body {
-  background: var(--color-bg);
+  background: var(--color-chrome);
   color: var(--color-fg);
 }
 
@@ -96,19 +203,19 @@ body {
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
-  font-feature-settings: "cv11", "ss01", "ss03";
+  font-size: var(--text-base);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background: var(--color-sel);
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
   color: var(--color-fg);
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-line-3) transparent;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 /* inputs show focus through their container's border instead */
@@ -118,49 +225,80 @@ textarea:focus-visible {
 }
 
 *:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-blue) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* big figures: Inter with tabular numerals reads cleaner than mono */
+/* big figures: Geist with tabular numerals */
 .figure {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum", "cv11", "ss01";
-  letter-spacing: -0.02em;
+  font-feature-settings: "tnum";
+  letter-spacing: -0.035em;
 }
 
-/* faint dot grid behind the main canvas */
-.canvas-grid {
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--color-fg-6) 34%, transparent) 1px,
-    transparent 1px
-  );
-  background-size: 22px 22px;
-  background-position: -11px -11px;
-}
-
-/* glassy card surface */
+/*
+ * The bubbly card: paper with a small header on top and an inset well holding the content.
+ * The well sits 7px in from the card edge on the left, right and bottom (radius 20 − 7 = 13).
+ */
 .card {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--color-raised) 72%, transparent), var(--color-panel));
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-line);
+  background: linear-gradient(180deg, var(--color-paper), var(--color-paper-2));
+  box-shadow:
+    inset 0 1px 0 var(--color-bevel-light),
+    0 1px 1px var(--color-bevel-shade),
+    0 12px 28px -16px var(--color-bevel-shade);
+}
+.card-pad {
+  padding: 7px;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 3px 10px 8px;
+}
+.well {
+  border-radius: var(--radius-md);
+  background: var(--color-well);
   border: 1px solid var(--color-line);
   box-shadow:
-    0 1px 0 0 color-mix(in srgb, var(--color-fg) 4%, transparent) inset,
-    0 10px 30px -12px rgb(0 0 0 / 0.55);
+    inset 0 1px 3px var(--color-bevel-shade),
+    0 1px 0 var(--color-bevel-light);
+}
+.well-plain {
+  border-radius: var(--radius-md);
+}
+/* round icon tile: well styling plus a small inset shadow */
+.tile {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--color-well);
+  border: 1px solid var(--color-line);
+  color: var(--color-fg-2);
+  box-shadow:
+    inset 0 1px 2px var(--color-bevel-shade),
+    0 1px 0 var(--color-bevel-light);
+}
+
+/* floating paper sheet that holds the page, on the black chrome */
+.sheet {
+  background: var(--color-paper);
+}
+[data-theme="dark"] .sheet {
+  box-shadow: inset 0 0 0 1px var(--color-line);
 }
 
 .skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--color-raised) 0%,
-    var(--color-hl) 50%,
-    var(--color-raised) 100%
-  );
+  background: linear-gradient(90deg, var(--color-well) 0%, var(--color-well-2) 50%, var(--color-well) 100%);
   background-size: 200% 100%;
   animation: var(--animate-shimmer);
 }
@@ -200,21 +338,21 @@ textarea:focus-visible {
   width: 8px;
 }
 .xterm .xterm-viewport::-webkit-scrollbar-thumb {
-  background: var(--color-line-3);
+  background: var(--color-line-strong);
   border-radius: 8px;
 }
 
 /* cmdk */
 [cmdk-item][data-selected="true"] {
-  background: var(--color-hl);
+  background: var(--color-well);
 }
 [cmdk-group-heading] {
   padding: 10px 12px 6px;
-  font-size: 10.5px;
+  font-size: var(--text-2xs);
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-fg-4);
+  color: var(--color-fg-3);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -224,4 +362,11 @@ textarea:focus-visible {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
   }
+}
+/* "Reduce motion" turned on in Settings › Appearance */
+[data-motion="reduce"] *,
+[data-motion="reduce"] *::before,
+[data-motion="reduce"] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
 }
