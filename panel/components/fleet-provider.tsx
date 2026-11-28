@@ -39,14 +39,11 @@ interface FleetCtx {
   refreshUpdates: (id?: string, force?: boolean) => Promise<void>;
   markPower: (id: string, kind: PowerKind) => void;
   displayStatus: (id: string) => DisplayStatus;
-  accent: (id: string) => string;
 }
 
 const Ctx = createContext<FleetCtx | null>(null);
 
 const POLL_MS = 3000;
-// Identity colours avoid the status hues (green/yellow/orange/red) so a machine name never reads as a warning.
-const ACCENTS = ["blue", "magenta", "cyan", "orange", "teal", "purple"];
 
 export function FleetProvider({ children }: { children: React.ReactNode }) {
   const [nodes, setNodes] = useState<FleetNode[]>([]);
@@ -229,14 +226,6 @@ export function FleetProvider({ children }: { children: React.ReactNode }) {
     [states, power],
   );
 
-  const accent = useCallback(
-    (id: string) => {
-      const i = nodes.findIndex((n) => n.id === id);
-      return ACCENTS[(i < 0 ? 0 : i) % ACCENTS.length];
-    },
-    [nodes],
-  );
-
   const value = useMemo<FleetCtx>(
     () => ({
       nodes,
@@ -255,9 +244,8 @@ export function FleetProvider({ children }: { children: React.ReactNode }) {
       refreshUpdates,
       markPower,
       displayStatus,
-      accent,
     }),
-    [nodes, states, history, agents, updates, networkNames, updatesLoading, lastFetch, fetchError, poll, probe, startedAt, refreshUpdates, markPower, displayStatus, accent],
+    [nodes, states, history, agents, updates, networkNames, updatesLoading, lastFetch, fetchError, poll, probe, startedAt, refreshUpdates, markPower, displayStatus],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

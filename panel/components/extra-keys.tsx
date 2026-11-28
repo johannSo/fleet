@@ -122,7 +122,7 @@ export function ExtraKeys({ id }: { id: string | null }) {
         onContextMenu={(e) => e.preventDefault()}
         className={clsx(
           "grid h-11 min-w-0 cursor-pointer place-items-center rounded-xl font-mono text-[13.5px] transition-colors select-none active:scale-95",
-          on ? "bg-blue text-[#11131c]" : "bg-hl/70 text-fg-2 active:bg-line-3",
+          on ? "bg-accent text-accent-ink" : "bg-paper text-fg-2 shadow-[inset_0_0_0_1px_var(--color-line)] active:bg-well-2",
         )}
       >
         {k.label}
@@ -134,10 +134,10 @@ export function ExtraKeys({ id }: { id: string | null }) {
   // Swipe left for page 2: symbols, home/end, page up/down, paste.
   const pages = [KEYS.slice(0, 9), KEYS.slice(9)];
   return (
-    <div className="shrink-0 border-t border-line bg-[#101118]">
+    <div className="shrink-0 border-t border-line bg-well">
       <div className="flex justify-center gap-1 pt-1.5" aria-hidden>
         {pages.map((_, i) => (
-          <span key={i} className={clsx("size-[5px] rounded-full transition-colors", page === i ? "bg-blue" : "bg-line-3")} />
+          <span key={i} className={clsx("size-[5px] rounded-full transition-colors", page === i ? "bg-accent" : "bg-line-strong")} />
         ))}
       </div>
       <div

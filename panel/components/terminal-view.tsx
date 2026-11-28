@@ -4,32 +4,75 @@ import { useEffect, useRef } from "react";
 import type { Terminal } from "@xterm/xterm";
 import type { FitAddon } from "@xterm/addon-fit";
 import "@xterm/xterm/css/xterm.css";
+import { useAppearance } from "./appearance";
 import { useTerminals } from "./terminal-provider";
 
-export const TOKYO_NIGHT_XTERM = {
-  background: "#13141c",
-  foreground: "#c0caf5",
-  cursor: "#c0caf5",
-  cursorAccent: "#13141c",
-  selectionBackground: "#33467c",
-  selectionInactiveBackground: "#283457",
-  black: "#15161e",
-  red: "#f7768e",
-  green: "#9ece6a",
-  yellow: "#e0af68",
-  blue: "#7aa2f7",
-  magenta: "#bb9af7",
-  cyan: "#7dcfff",
-  white: "#a9b1d6",
-  brightBlack: "#414868",
-  brightRed: "#ff899d",
-  brightGreen: "#9fe044",
-  brightYellow: "#faba4a",
-  brightBlue: "#8db0ff",
-  brightMagenta: "#c7a9ff",
-  brightCyan: "#a4daff",
-  brightWhite: "#c0caf5",
+/** ANSI colours readable on paper (light) and on dark paper; the rest comes from the theme tokens. */
+const ANSI = {
+  light: {
+    black: "#18181b",
+    red: "#c42b1c",
+    green: "#15803d",
+    yellow: "#a16207",
+    blue: "#1d4ed8",
+    magenta: "#a21caf",
+    cyan: "#0e7490",
+    white: "#6e6e78",
+    brightBlack: "#71717a",
+    brightRed: "#dc2626",
+    brightGreen: "#16a34a",
+    brightYellow: "#b45309",
+    brightBlue: "#2563eb",
+    brightMagenta: "#c026d3",
+    brightCyan: "#0891b2",
+    brightWhite: "#3f3f46",
+  },
+  dark: {
+    black: "#2a2a2e",
+    red: "#f05252",
+    green: "#22c55e",
+    yellow: "#f59e0b",
+    blue: "#60a5fa",
+    magenta: "#c084fc",
+    cyan: "#22d3ee",
+    white: "#d4d4d8",
+    brightBlack: "#71717a",
+    brightRed: "#f87171",
+    brightGreen: "#4ade80",
+    brightYellow: "#fbbf24",
+    brightBlue: "#93c5fd",
+    brightMagenta: "#d8b4fe",
+    brightCyan: "#67e8f9",
+    brightWhite: "#fafafa",
+  },
 };
+
+/** "#2f6bff" → "rgba(47,107,255,a)"; xterm wants a colour it can parse, not a color-mix(). */
+function alpha(hex: string, a: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return `rgba(127,127,127,${a})`;
+  const n = parseInt(m[1], 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/** The xterm theme for the current data-theme / data-accent on <html>. */
+export function xtermTheme() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name: string) => css.getPropertyValue(name).trim();
+  const dark = document.documentElement.getAttribute("data-theme") === "dark";
+  const paper = v("--color-paper") || (dark ? "#121214" : "#ffffff");
+  const fg = v("--color-fg") || (dark ? "#f4f4f5" : "#0a0a0b");
+  const accent = v("--color-accent") || "#2f6bff";
+  return {
+    background: paper,
+    foreground: fg,
+    cursor: accent,
+    cursorAccent: paper,
+    selectionBackground: alpha(accent, dark ? 0.38 : 0.22),
+    selectionInactiveBackground: v("--color-well-2") || (dark ? "#232326" : "#eaeaec"),
+    ...(dark ? ANSI.dark : ANSI.light),
+  };
+}
 
 /** One xterm bound to one server-side PTY session. Stays mounted while hidden. */
 export function TerminalView({ id, visible }: { id: string; visible: boolean }) {
@@ -70,7 +113,7 @@ export function TerminalView({ id, visible }: { id: string; visible: boolean }) 
         cursorWidth: 2,
         scrollback: 10_000,
         allowProposedApi: true,
-        theme: TOKYO_NIGHT_XTERM,
+        theme: xtermTheme(),
         macOptionIsMeta: true,
         smoothScrollDuration: 80,
       });
@@ -96,8 +139,8 @@ export function TerminalView({ id, visible }: { id: string; visible: boolean }) 
         } else if (msg.kind === "exit") {
           const ok = msg.code === 0;
           t.write(
-            `\r\n\x1b[38;2;65;72;104m${"─".repeat(Math.max(8, Math.min(t.cols - 2, 60)))}\x1b[0m\r\n` +
-              `\x1b[38;2;${ok ? "158;206;106" : "247;118;142"}m${ok ? "✓" : "✕"} process exited with code ${msg.code ?? "?"}\x1b[0m\r\n`,
+            `\r\n\x1b[90m${"─".repeat(Math.max(8, Math.min(t.cols - 2, 60)))}\x1b[0m\r\n` +
+              `\x1b[${ok ? "32" : "31"}m${ok ? "✓" : "✕"} process exited with code ${msg.code ?? "?"}\x1b[0m\r\n`,
           );
         }
       });
@@ -140,6 +183,17 @@ export function TerminalView({ id, visible }: { id: string; visible: boolean }) 
       term.current = null;
     };
   }, [id, send, subscribe, size, applyMods]);
+
+  // Follow the theme and accent: Settings › Appearance, another tab, or the OS switching to dark.
+  const appearance = useAppearance();
+  useEffect(() => {
+    const t = term.current;
+    if (!t) return;
+    const r = requestAnimationFrame(() => {
+      t.options.theme = xtermTheme();
+    });
+    return () => cancelAnimationFrame(r);
+  }, [appearance.resolved, appearance.accent]);
 
   useEffect(() => {
     fontRef.current = fontSize;

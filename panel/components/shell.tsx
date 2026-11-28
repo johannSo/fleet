@@ -9,25 +9,26 @@ import {
   ChevronRight,
   CloudDownload,
   Download,
+  Globe,
   LayoutGrid,
   LogOut,
   Menu as MenuIcon,
-  Network,
+  Pencil,
   Plus,
   Puzzle,
+  RefreshCw,
   Search,
   Server,
+  Settings,
   ShieldAlert,
   Smartphone,
+  Sparkles,
   SquareTerminal,
   UserRound,
-  Waypoints,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useId, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Toaster, toast } from "sonner";
 import { pct } from "@/lib/format";
 import { ActionsProvider, useActions } from "./actions";
@@ -37,29 +38,34 @@ import { FleetProvider, useFleet } from "./fleet-provider";
 import { NodeIcon, kindLabel } from "./node-icon";
 import { TerminalDock } from "./terminal-dock";
 import { TerminalProvider, useTerminals } from "./terminal-provider";
-import { ACCENT, Button, Kbd, Modal, StatusDot, Tooltip } from "./ui";
+import { AppearanceSync, useAppearance } from "./appearance";
+import { Button, IconButton, Kbd, Modal, StatusDot, Tooltip } from "./ui";
 import { useInstallPrompt, useMe } from "./pwa";
 import { VersionIndicator, VersionLabel, VersionProvider, useVersion } from "./version";
+import { settingsTabLabel } from "@/lib/settings-tabs";
+import { FleetMark } from "./fleet-mark";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
+    <AppearanceSync>
     <FleetProvider>
       <VersionProvider>
       <TerminalProvider>
         <ActionsProvider>
           <CommandPalette>
-            <div className="flex h-dvh overflow-hidden">
+            <div className="flex h-dvh overflow-hidden bg-chrome">
               <Sidebar />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <Topbar />
+              {/* the main panel floats on the chrome; the terminal dock sits on the chrome under it */}
+              <div className="relative flex min-w-0 flex-1 flex-col md:pt-2 md:pr-2">
                 <MobileTopbar />
-                <ConnectionBanner />
-                <div className="relative flex min-h-0 flex-1 flex-col">
-                  <main className="canvas-grid min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0">
+                <div className="sheet relative flex min-h-0 flex-1 flex-col overflow-hidden max-md:rounded-t-[22px] md:rounded-[20px]">
+                  <Topbar />
+                  <ConnectionBanner />
+                  <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
                     {children}
                   </main>
-                  <TerminalDock />
                 </div>
+                <TerminalDock />
               </div>
             </div>
             <BottomNav />
@@ -68,15 +74,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Suspense>
             <Toaster
               position="bottom-right"
-              offset={{ bottom: 56, right: 16 }}
-              mobileOffset={{ bottom: "calc(76px + env(safe-area-inset-bottom))", left: 12, right: 12 }}
+              offset={{ bottom: 60, right: 16 }}
+              mobileOffset={{ bottom: "calc(92px + env(safe-area-inset-bottom))", left: 12, right: 12 }}
               toastOptions={{
                 classNames: {
                   toast:
-                    "!bg-[#171821] !border !border-line-2 !text-fg !rounded-xl !shadow-[0_20px_50px_-12px_rgba(0,0,0,0.75)] !font-sans",
-                  title: "!text-[13px] !font-semibold",
-                  description: "!text-[12px] !text-fg-3 !whitespace-pre-line",
-                  actionButton: "!bg-blue !text-[#11131c] !font-semibold",
+                    "!bg-paper !border !border-line !text-fg !rounded-[16px] !shadow-[0_20px_50px_-16px_rgb(0_0_0/0.35)] !font-sans",
+                  title: "!text-[14px] !font-medium",
+                  description: "!text-[13px] !text-fg-3 !whitespace-pre-line",
+                  actionButton: "!bg-accent !text-accent-ink !font-medium !rounded-full",
                 },
               }}
             />
@@ -85,6 +91,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </TerminalProvider>
       </VersionProvider>
     </FleetProvider>
+    </AppearanceSync>
   );
 }
 
@@ -115,36 +122,19 @@ function UrlEffects() {
   return null;
 }
 
-function Logo({ size = 26 }: { size?: number }) {
-  // unique per instance: a gradient defined inside a hidden copy can't be referenced
-  const id = `lg${useId().replace(/:/g, "")}`;
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#7aa2f7" />
-          <stop offset="100%" stopColor="#bb9af7" />
-        </linearGradient>
-      </defs>
-      <rect x="1" y="1" width="30" height="30" rx="8" fill="#1f2335" stroke={`url(#${id})`} strokeOpacity="0.55" />
-      <path d="M9 11l5 5-5 5" fill="none" stroke={`url(#${id})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M16.5 21.5h6.5" stroke="#7dcfff" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 function NavLink({ href, icon: Icon, children, badge }: { href: string; icon: typeof LayoutGrid; children: React.ReactNode; badge?: React.ReactNode }) {
   const path = usePathname();
   const active = href === "/" ? path === "/" : path.startsWith(href);
   return (
     <Link
       href={href}
+      aria-current={active ? "page" : undefined}
       className={clsx(
-        "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium transition-colors",
-        active ? "bg-hl text-fg" : "text-fg-3 hover:bg-hover hover:text-fg-2",
+        "flex h-9 items-center gap-3 rounded-[10px] px-2.5 text-[14px] font-medium transition-colors",
+        active ? "bg-chrome-raised text-chrome-fg" : "text-chrome-fg-2 hover:bg-chrome-raised/60 hover:text-chrome-fg",
       )}
     >
-      <Icon size={15} className={active ? "text-blue" : "text-fg-4 group-hover:text-fg-3"} />
+      <Icon size={17} strokeWidth={1.9} />
       <span className="flex-1">{children}</span>
       {badge}
     </Link>
@@ -154,56 +144,77 @@ function NavLink({ href, icon: Icon, children, badge }: { href: string; icon: ty
 function MachineRow({ id, onNavigate, big }: { id: string; onNavigate?: () => void; big?: boolean }) {
   const fleet = useFleet();
   const path = usePathname();
+  const { sparklines } = useAppearance();
   const n = fleet.nodes.find((x) => x.id === id)!;
   const st = fleet.displayStatus(n.id);
   const m = fleet.states[n.id]?.metrics;
   const active = path === `/nodes/${n.id}`;
-  const a = ACCENT[fleet.accent(n.id)];
   const upd = fleet.updates[n.id];
   const hist = (fleet.history[n.id] ?? []).slice(-20).map((x) => x.cpu);
+  const down = st === "offline" || st === "powered-off";
+  const status = st === "online" || st === "unknown" ? null : st === "offline" ? "offline" : st.replace("-", " ");
+
+  if (big) {
+    return (
+      <Link
+        href={`/nodes/${n.id}`}
+        onClick={onNavigate}
+        className="group relative flex items-center gap-3 rounded-[13px] px-3 py-3 transition-colors active:bg-well"
+      >
+        <NodeIcon kind={n.kind} size={40} dim={down} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className={clsx("font-mono text-[15px] font-medium", down ? "text-fg-3" : "text-fg")}>{n.id}</span>
+            {(upd?.count ?? 0) > 0 && <span className="rounded-full bg-accent-soft px-1.5 text-[11px] leading-[18px] font-medium text-accent tabular">{upd!.count}</span>}
+          </div>
+          <div className="flex items-center gap-1.5 truncate text-[12.5px] text-fg-3">
+            <StatusDot status={st} size={6} />
+            {kindLabel(n.kind)}
+            {status && ` · ${status}`}
+            {m && st === "online" && ` · CPU ${pct(m.cpu)}`}
+          </div>
+        </div>
+        {m && st === "online" && sparklines && (
+          <div className="h-7 w-16 shrink-0 text-accent" aria-label={`CPU ${pct(m.cpu)}`}>
+            <Sparkline values={hist} color="var(--color-accent)" height={28} width={64} max={Math.max(25 / 1.2, ...hist.map((v) => v ?? 0)) * 1.2} />
+          </div>
+        )}
+        <ChevronRight size={16} className="text-fg-4" />
+      </Link>
+    );
+  }
+
   return (
     <Link
       href={`/nodes/${n.id}`}
       onClick={onNavigate}
+      aria-current={active ? "page" : undefined}
       className={clsx(
-        "group relative flex items-center gap-2.5 rounded-md transition-colors",
-        big ? "rounded-xl px-3 py-3 active:bg-hl" : "px-2.5 py-2",
-        active ? "bg-hl" : "hover:bg-hover",
+        "group relative flex items-center gap-3 rounded-[10px] py-2 pr-2 pl-3 transition-colors",
+        active ? "bg-chrome-raised" : "hover:bg-chrome-raised/60",
       )}
     >
-      {active && !big && <span className={clsx("absolute top-2 bottom-2 left-0 w-[2px] rounded-full", a.bg)} />}
-      {big ? <NodeIcon kind={n.kind} accent={fleet.accent(n.id)} size={38} dim={st === "offline" || st === "powered-off"} /> : <StatusDot status={st} size={7} />}
+      <StatusDot status={st} size={7} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          {big && <StatusDot status={st} size={6} />}
-          <span className={clsx("font-mono font-semibold", big ? "text-[15px]" : "text-[13px]", st === "offline" || st === "powered-off" ? "text-fg-3" : a.text)}>
-            {n.id}
-          </span>
-          {(upd?.count ?? 0) > 0 && !big && (
-            <Tooltip content={`${upd!.count} pending update${upd!.count === 1 ? "" : "s"}`} side="right">
-              <span className="flex items-center gap-0.5 rounded-full bg-blue/12 px-1.5 text-[10px] leading-[15px] font-semibold text-blue tabular">
-                <CloudDownload size={10} strokeWidth={2.5} />
-                {upd!.count}
-              </span>
-            </Tooltip>
-          )}
-        </div>
-        <div className={clsx("truncate text-fg-4", big ? "text-[12.5px]" : "text-[11px]")}>
+        <div className="truncate font-mono text-[13.5px] leading-5 font-medium text-chrome-fg">{n.id}</div>
+        <div className="truncate text-[12px] leading-4 text-chrome-fg-3">
           {kindLabel(n.kind)}
-          {n.local && st === "online" && !big && <span className="text-cyan"> · this machine</span>}
-          {st !== "online" && st !== "unknown" && ` · ${st === "offline" ? "offline" : st.replace("-", " ")}`}
-          {big && m && st === "online" && ` · CPU ${pct(m.cpu)}`}
-          {big && (upd?.count ?? 0) > 0 && ` · ${upd!.count} update${upd!.count === 1 ? "" : "s"}`}
+          {n.local && st === "online" && " · this machine"}
+          {status && ` · ${status}`}
         </div>
       </div>
-      {m && st === "online" && (
+      {m && st === "online" && sparklines && (
         <Tooltip content={`CPU ${pct(m.cpu)}`} side="right">
-          <div className={clsx("shrink-0", big ? "h-7 w-16" : "h-5 w-11")} aria-label={`CPU ${pct(m.cpu)}`}>
-            <Sparkline values={hist} color={a.hex} height={big ? 28 : 20} width={big ? 64 : 44} max={Math.max(25 / 1.2, ...hist.map((v) => v ?? 0)) * 1.2} />
+          <div className="h-5 w-11 shrink-0" aria-label={`CPU ${pct(m.cpu)}`}>
+            <Sparkline values={hist} color="var(--color-accent)" height={20} width={44} max={Math.max(25 / 1.2, ...hist.map((v) => v ?? 0)) * 1.2} />
           </div>
         </Tooltip>
       )}
-      {big && <ChevronRight size={16} className="text-fg-5" />}
+      {(upd?.count ?? 0) > 0 && (
+        <Tooltip content={`${upd!.count} pending update${upd!.count === 1 ? "" : "s"}`} side="right">
+          <span className="rounded-full bg-accent-soft px-2 text-[12px] leading-[22px] font-medium text-accent tabular">{upd!.count}</span>
+        </Tooltip>
+      )}
     </Link>
   );
 }
@@ -213,27 +224,29 @@ function Sidebar() {
   const term = useTerminals();
   const actions = useActions();
   const me = useMe();
+  const path = usePathname();
   const running = term.sessions.filter((s) => !s.exited).length;
   const local = fleet.nodes.find((n) => n.local);
+  const online = fleet.nodes.filter((n) => fleet.states[n.id]?.status === "online").length;
 
   return (
-    <aside className="hidden w-[248px] shrink-0 flex-col border-r border-line bg-panel/70 md:flex">
-      <div className="flex h-14 items-center gap-2.5 px-4">
-        <Logo />
-        <div className="leading-none">
-          <div className="text-[14px] font-semibold tracking-tight text-fg">fleet</div>
-          <div className="mt-0.5 text-[10.5px] font-medium text-fg-4">control panel</div>
-        </div>
+    <aside className="hidden w-[240px] shrink-0 flex-col bg-chrome px-3 pt-3.5 pb-3 md:flex">
+      <div className="flex h-10 items-center gap-2.5 px-1">
+        <FleetMark size={30} />
+        <span className="text-[15px] font-semibold text-chrome-fg">Fleet</span>
+        <span className="ml-auto">
+          <VersionLabel />
+        </span>
       </div>
 
-      <nav className="space-y-0.5 px-2.5 pt-2">
+      <nav className="mt-4 space-y-0.5">
         <NavLink href="/" icon={LayoutGrid}>
           Overview
         </NavLink>
-        <NavLink href="/network" icon={Waypoints}>
+        <NavLink href="/network" icon={Globe}>
           Network
         </NavLink>
-        <NavLink href="/proxy" icon={Network}>
+        <NavLink href="/proxy" icon={Sparkles}>
           AI proxy
         </NavLink>
         <NavLink href="/skill" icon={Puzzle}>
@@ -244,7 +257,7 @@ function Sidebar() {
           icon={Activity}
           badge={
             running > 0 ? (
-              <span className="flex items-center gap-1.5 rounded-full bg-green/10 px-1.5 font-mono text-[10.5px] text-green">
+              <span className="flex items-center gap-1.5 rounded-full bg-chrome-raised px-2 font-mono text-[11px] leading-5 text-chrome-fg-2">
                 <StatusDot status="online" size={5} />
                 {running}
               </span>
@@ -255,70 +268,68 @@ function Sidebar() {
         </NavLink>
       </nav>
 
-      <div className="mt-6 flex items-center justify-between gap-2 pr-3 pl-5 pb-1.5">
-        <span className="text-[10.5px] font-semibold tracking-[0.09em] text-fg-4 uppercase">Machines</span>
-        <span className="ml-auto font-mono text-[10.5px] text-fg-5 tabular">
-          {fleet.nodes.filter((n) => fleet.states[n.id]?.status === "online").length}/{fleet.nodes.length}
-        </span>
+      <div className="mt-7 flex items-center gap-2 pr-0.5 pb-2 pl-2.5">
+        <span className="text-[11px] font-semibold tracking-[0.1em] text-chrome-fg-3 uppercase">Machines</span>
+        <span className="ml-auto text-[12px] text-chrome-fg-3 tabular">{fleet.loaded ? `${online} of ${fleet.nodes.length} online` : ""}</span>
         <Tooltip content="Add machine" side="right">
           <button
             onClick={actions.addMachine}
             aria-label="Add machine"
-            className="grid size-6 cursor-pointer place-items-center rounded-md text-fg-4 transition-colors hover:bg-hover hover:text-fg"
+            className="grid size-6 cursor-pointer place-items-center rounded-full text-chrome-fg-2 transition-colors hover:bg-chrome-raised hover:text-chrome-fg"
           >
-            <Plus size={14} />
+            <Plus size={16} />
           </button>
         </Tooltip>
       </div>
-      <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2.5">
-        {!fleet.loaded && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton mx-1 my-1.5 h-9 rounded-md opacity-60" />)}
+      <div className="-mx-1 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-1 [scrollbar-color:var(--color-chrome-line)_transparent]">
+        {!fleet.loaded && [0, 1, 2, 3].map((i) => <div key={i} className="mx-1 my-1.5 h-9 animate-pulse rounded-[10px] bg-chrome-raised" />)}
         {fleet.nodes.map((n) => (
           <MachineRow key={n.id} id={n.id} />
         ))}
         {fleet.loaded && fleet.nodes.length === 0 && (
-          <button onClick={actions.addMachine} className="mx-1 my-1 w-[calc(100%-8px)] cursor-pointer rounded-md border border-dashed border-line-3 px-3 py-3 text-left text-[12px] text-fg-4 hover:border-blue/40 hover:text-fg-2">
-            No machines yet. <span className="text-blue">Add one</span>
+          <button onClick={actions.addMachine} className="w-full cursor-pointer rounded-[10px] border border-dashed border-chrome-line px-3 py-3 text-left text-[12.5px] text-chrome-fg-3 hover:text-chrome-fg">
+            No machines yet. <span className="text-chrome-fg">Add one</span>
           </button>
         )}
       </div>
 
-      <div className="space-y-2 border-t border-line px-3 py-3">
+      <div className="mt-2 space-y-0.5 border-t border-chrome-line pt-3">
         <VersionIndicator />
         {me && !me.account && (
           <Link
             href="/login"
-            className="flex w-full items-start gap-2.5 rounded-md border border-yellow/25 bg-yellow/[0.07] px-2 py-2 text-[12px] leading-snug text-fg-2 hover:border-yellow/45"
+            className="mb-1 flex w-full items-start gap-2.5 rounded-[10px] border border-chrome-line px-2.5 py-2 text-[12.5px] leading-snug text-chrome-fg-2 hover:bg-chrome-raised"
           >
-            <ShieldAlert size={14} className="mt-px shrink-0 text-yellow" />
+            <ShieldAlert size={15} className="mt-px shrink-0 text-warn" />
             <span>
-              <span className="font-medium text-yellow">Create the login account</span> so other devices can sign in.
+              <span className="font-medium text-chrome-fg">Create the login account</span> so other devices can sign in.
             </span>
           </Link>
         )}
         <button
           onClick={actions.devices}
-          className="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-[12.5px] font-medium text-fg-3 transition-colors hover:bg-hover hover:text-fg"
+          className="flex h-9 w-full cursor-pointer items-center gap-3 rounded-[10px] px-2.5 text-[14px] font-medium text-chrome-fg-2 transition-colors hover:bg-chrome-raised/60 hover:text-chrome-fg"
         >
-          <Smartphone size={14} className="text-cyan" />
+          <Smartphone size={17} strokeWidth={1.9} />
           Add a device
         </button>
-        {me?.account && (
-          <button
-            onClick={actions.account}
-            className="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-md px-2 text-[12.5px] font-medium text-fg-3 transition-colors hover:bg-hover hover:text-fg"
-          >
-            <UserRound size={14} className="text-blue" />
-            <span className="truncate">Account</span>
-            {me.username && <span className="ml-auto truncate font-mono text-[11px] text-fg-4">{me.username}</span>}
-          </button>
-        )}
-        <div className="flex items-center gap-2 px-2 text-[11px] text-fg-4">
-          {term.connected ? <Wifi size={12} className="text-green" /> : <WifiOff size={12} className="text-red" />}
+        <Link
+          href="/settings/appearance"
+          aria-current={path.startsWith("/settings") ? "page" : undefined}
+          className={clsx(
+            "flex h-9 w-full items-center gap-3 rounded-[10px] px-2.5 text-[14px] font-medium transition-colors",
+            path.startsWith("/settings") ? "bg-chrome-raised text-chrome-fg" : "text-chrome-fg-2 hover:bg-chrome-raised/60 hover:text-chrome-fg",
+          )}
+        >
+          <Settings size={17} strokeWidth={1.9} />
+          Settings
+          {me?.username && <span className="ml-auto truncate font-mono text-[11px] text-chrome-fg-3">{me.username}</span>}
+        </Link>
+        <div className="flex items-center gap-2 px-2.5 pt-2 text-[12px] text-chrome-fg-3">
+          <span className={clsx("size-1.5 shrink-0 rounded-full", term.connected ? "bg-ok" : "bg-bad")} />
           <span className="truncate">
-            {term.connected ? "Live" : "Reconnecting…"} · panel on <span className="font-mono text-fg-3">{local?.id ?? "localhost"}</span>
+            {term.connected ? "Live" : "Reconnecting…"} · panel on <span className="font-mono text-chrome-fg-2">{local?.id ?? "localhost"}</span>
           </span>
-          <span className="ml-auto" />
-          <VersionLabel />
         </div>
       </div>
     </aside>
@@ -338,17 +349,21 @@ function useClock(): number | null {
   );
 }
 
-function LiveDot() {
+/** Refresh button that also carries the "live" state: a dot when polling is stale or failing. */
+function RefreshButton() {
   const fleet = useFleet();
   const now = useClock();
   const stale = fleet.lastFetch && now ? now - fleet.lastFetch > 10_000 : false;
+  const label = fleet.fetchError
+    ? `Polling failed: ${fleet.fetchError}`
+    : !fleet.loaded || !now || !fleet.lastFetch
+      ? "Connecting…"
+      : `Live · updated ${Math.max(0, Math.round((now - fleet.lastFetch) / 1000))}s ago. Refresh now`;
   return (
-    <span
-      className={clsx(
-        "size-1.5 shrink-0 rounded-full",
-        fleet.fetchError || stale ? "bg-red" : fleet.loaded ? "animate-pulse-dot bg-green text-green" : "bg-fg-5",
-      )}
-    />
+    <span className="relative">
+      <IconButton icon={RefreshCw} label={label} size={38} onClick={() => fleet.refresh()} />
+      {(fleet.fetchError || stale) && <span className="pointer-events-none absolute top-0.5 right-0.5 size-2 rounded-full bg-bad ring-2 ring-paper" />}
+    </span>
   );
 }
 
@@ -356,34 +371,36 @@ function Topbar() {
   const path = usePathname();
   const palette = usePalette();
   const actions = useActions();
-  const fleet = useFleet();
-  const now = useClock();
+  const nodeId = path.startsWith("/nodes/") ? decodeURIComponent(path.split("/")[2] ?? "") : null;
 
   const crumbs: { label: string; href?: string; mono?: boolean }[] = [{ label: "Fleet", href: "/" }];
-  if (path.startsWith("/nodes/")) crumbs.push({ label: decodeURIComponent(path.split("/")[2] ?? ""), mono: true });
+  if (nodeId) crumbs.push({ label: nodeId, mono: true });
   else if (path === "/activity") crumbs.push({ label: "Activity" });
   else if (path === "/skill") crumbs.push({ label: "Claude skill" });
   else if (path === "/machines") crumbs.push({ label: "Machines" });
   else if (path === "/network") crumbs.push({ label: "Network" });
-  else if (path.startsWith("/proxy")) {
+  else if (path.startsWith("/settings")) {
+    crumbs.splice(0, 1, { label: "Settings", href: "/settings/appearance" });
+    crumbs.push({ label: settingsTabLabel(path.split("/")[2]) });
+  } else if (path.startsWith("/proxy")) {
     const tab = path.split("/")[2];
     crumbs.push(tab ? { label: "AI proxy", href: "/proxy" } : { label: "AI proxy" });
-    if (tab) crumbs.push({ label: { accounts: "Accounts", keys: "API keys", models: "Models", usage: "Usage", logs: "Logs", settings: "Settings" }[tab] ?? tab });
+    if (tab) crumbs.push({ label: { accounts: "Accounts", keys: "API keys", models: "Models", usage: "Usage", traffic: "Traffic", logs: "Logs", settings: "Settings" }[tab] ?? tab });
   }
   else crumbs.push({ label: "Overview" });
 
   return (
-    <header className="hidden h-14 shrink-0 items-center gap-3 border-b border-line bg-bg/80 px-5 backdrop-blur md:flex">
-      <nav className="flex min-w-0 items-center gap-1.5 text-[13px]" aria-label="Breadcrumb">
+    <header className="hidden h-16 shrink-0 items-center gap-4 border-b border-line px-5 md:flex lg:pl-8">
+      <nav className="flex min-w-0 flex-1 basis-0 items-center gap-2 text-[14px]" aria-label="Breadcrumb">
         {crumbs.map((c, i) => (
-          <span key={i} className="flex items-center gap-1.5">
-            {i > 0 && <ChevronRight size={13} className="text-fg-5" />}
+          <span key={i} className="flex min-w-0 items-center gap-2">
+            {i > 0 && <ChevronRight size={14} className="shrink-0 text-fg-3" />}
             {c.href && i < crumbs.length - 1 ? (
-              <Link href={c.href} className="text-fg-4 hover:text-fg-2">
+              <Link href={c.href} className="text-fg-3 hover:text-fg">
                 {c.label}
               </Link>
             ) : (
-              <span className={clsx("font-medium text-fg", c.mono && "font-mono")}>{c.label}</span>
+              <span className={clsx("truncate font-medium text-fg", c.mono && "font-mono")}>{c.label}</span>
             )}
           </span>
         ))}
@@ -391,28 +408,25 @@ function Topbar() {
 
       <button
         onClick={() => palette.setOpen(true)}
-        className="mx-auto flex h-8 w-full max-w-[420px] cursor-pointer items-center gap-2 rounded-md border border-line-2 bg-panel/80 px-3 text-[12.5px] text-fg-4 transition-colors hover:border-line-3 hover:text-fg-3"
+        className="flex h-[38px] w-full max-w-[420px] shrink cursor-pointer items-center gap-2.5 rounded-full border border-line bg-paper pr-1.5 pl-3.5 text-[14px] text-fg-3 transition-colors hover:border-line-strong"
       >
-        <Search size={14} />
-        <span className="flex-1 text-left">Search machines, run actions…</span>
+        <Search size={16} />
+        <span className="flex-1 truncate text-left">Search machines and actions</span>
         <Kbd>Ctrl</Kbd>
         <Kbd>K</Kbd>
       </button>
 
-      <div className="flex shrink-0 items-center gap-3">
-        <Tooltip content={fleet.fetchError ? `Polling failed: ${fleet.fetchError}` : "Metrics refresh every 3 seconds"} side="bottom">
-          <div className="hidden items-center gap-2 text-[11.5px] text-fg-4 tabular lg:flex">
-            <LiveDot />
-            {fleet.fetchError
-              ? "Disconnected"
-              : !fleet.loaded || !now || !fleet.lastFetch
-                ? "Connecting…"
-                : `Live · ${Math.max(0, Math.round((now - fleet.lastFetch) / 1000))}s ago`}
-          </div>
-        </Tooltip>
-        <Button size="sm" variant="secondary" icon={SquareTerminal} onClick={() => actions.run()}>
-          Run command
-        </Button>
+      <div className="flex flex-1 basis-0 items-center justify-end gap-2">
+        {!path.startsWith("/settings") && <RefreshButton />}
+        {nodeId ? (
+          <IconButton icon={Pencil} label="Edit machine" size={38} onClick={() => actions.editMachine(nodeId)} />
+        ) : (
+          !path.startsWith("/settings") && (
+            <Button variant="secondary" icon={Play} onClick={() => actions.run()} className="max-lg:hidden">
+              Run command
+            </Button>
+          )
+        )}
       </div>
     </header>
   );
@@ -420,12 +434,10 @@ function Topbar() {
 
 function ConnectionBanner() {
   const fleet = useFleet();
-  const term = useTerminals();
-  void term;
   if (!fleet.fetchError) return null;
   return (
-    <div className="flex shrink-0 items-center justify-center gap-2 bg-yellow/10 px-4 py-1.5 text-[12.5px] text-yellow">
-      <WifiOff size={13} /> Can&apos;t reach the panel — reconnecting…
+    <div className="flex shrink-0 items-center justify-center gap-2 border-b border-line bg-warn/10 px-4 py-1.5 text-[13px] font-medium text-warn">
+      <StatusDot status="rebooting" size={6} /> Can&apos;t reach the panel. Reconnecting…
     </div>
   );
 }
@@ -437,32 +449,52 @@ function MobileTopbar() {
   const palette = usePalette();
   const fleet = useFleet();
   const nodeId = path.startsWith("/nodes/") ? decodeURIComponent(path.split("/")[2] ?? "") : null;
+  const online = fleet.nodes.filter((n) => fleet.states[n.id]?.status === "online").length;
   const title =
     nodeId ??
-    (path === "/activity" ? "Activity" : path === "/machines" ? "Machines" : path === "/network" ? "Network" : path === "/skill" ? "Claude skill" : path.startsWith("/proxy") ? "AI proxy" : "Fleet");
+    (path === "/activity"
+      ? "Activity"
+      : path === "/machines"
+        ? "Machines"
+        : path === "/network"
+          ? "Network"
+          : path === "/skill"
+            ? "Claude skill"
+            : path.startsWith("/proxy")
+              ? "AI proxy"
+              : path.startsWith("/settings")
+                ? "Settings"
+                : "Overview");
+  const sub = nodeId
+    ? kindLabel(fleet.nodes.find((n) => n.id === nodeId)?.kind ?? "other")
+    : fleet.loaded
+      ? `${fleet.nodes.length} machine${fleet.nodes.length === 1 ? "" : "s"} · ${online} online`
+      : "Connecting…";
 
   return (
-    <header className="flex shrink-0 items-end border-b border-line bg-bg/85 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
-      <div className="flex h-[52px] w-full items-center gap-2 px-2">
+    <header className="flex shrink-0 items-end bg-chrome pt-[env(safe-area-inset-top)] md:hidden">
+      <div className="flex h-[68px] w-full items-center gap-3 px-4">
         {nodeId ? (
-          <Link href="/machines" aria-label="Back to machines" className="grid size-10 place-items-center rounded-full text-fg-3 active:bg-hl">
-            <ChevronLeft size={22} />
+          <Link href="/machines" aria-label="Back to machines" className="-ml-1.5 grid size-11 place-items-center rounded-full text-chrome-fg active:bg-chrome-raised">
+            <ChevronLeft size={24} />
           </Link>
         ) : (
-          <Link href="/" className="grid size-10 place-items-center" aria-label="Overview">
-            <Logo size={28} />
+          <Link href="/" className="grid place-items-center" aria-label="Overview">
+            <FleetMark size={30} />
           </Link>
         )}
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className={clsx("truncate text-[17px] font-semibold tracking-tight", nodeId ? clsx("font-mono", ACCENT[fleet.accent(nodeId)]?.text) : "text-fg")}>
-            {title}
-          </span>
-          {fleet.fetchError && (
-            <span className="rounded-full bg-yellow/12 px-2 py-0.5 text-[11.5px] font-medium text-yellow">Reconnecting…</span>
-          )}
+        <div className="min-w-0 flex-1">
+          <div className={clsx("truncate text-[17px] leading-6 font-semibold tracking-[-0.01em] text-chrome-fg", nodeId && "font-mono font-medium")}>{title}</div>
+          <div className="truncate text-[12px] leading-4 text-chrome-fg-2">
+            {fleet.fetchError ? <span className="text-warn">Reconnecting…</span> : sub}
+          </div>
         </div>
-        <button onClick={() => palette.setOpen(true)} aria-label="Search" className="grid size-11 place-items-center rounded-full text-fg-3 active:bg-hl">
-          <Search size={21} />
+        <button
+          onClick={() => palette.setOpen(true)}
+          aria-label="Search"
+          className="grid size-11 place-items-center rounded-full border border-chrome-line text-chrome-fg active:bg-chrome-raised"
+        >
+          <Search size={20} />
         </button>
       </div>
     </header>
@@ -478,6 +510,7 @@ function BottomNav() {
   const running = term.sessions.filter((s) => !s.exited).length;
   const termOpen = term.dock !== "closed";
   const pending = Object.values(fleet.updates).reduce((a, u) => a + (u?.count ?? 0), 0);
+  const inMore = ["/activity", "/network", "/skill", "/proxy", "/settings"].some((p) => path.startsWith(p));
 
   const items: { key: string; label: string; icon: typeof LayoutGrid; href?: string; onClick?: () => void; active: boolean; badge?: React.ReactNode }[] = [
     { key: "overview", label: "Overview", icon: LayoutGrid, href: "/", active: path === "/" && !termOpen && !sheet },
@@ -487,7 +520,7 @@ function BottomNav() {
       icon: Server,
       href: "/machines",
       active: (path === "/machines" || path.startsWith("/nodes/")) && !termOpen && !sheet,
-      badge: pending ? <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-blue ring-2 ring-bg" /> : null,
+      badge: pending ? <span className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-accent ring-2 ring-paper" /> : null,
     },
     {
       key: "terminal",
@@ -496,45 +529,45 @@ function BottomNav() {
       onClick: () => term.setDock(termOpen ? "closed" : "open"),
       active: termOpen,
       badge: running ? (
-        <span className="absolute -top-1 -right-2 min-w-4 rounded-full bg-green px-1 text-center text-[9.5px] leading-4 font-bold text-[#11131c] tabular">{running}</span>
+        <span className="absolute -top-1.5 -right-2.5 min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] leading-[18px] font-semibold text-accent-ink ring-2 ring-paper tabular">{running}</span>
       ) : null,
     },
-    { key: "activity", label: "Activity", icon: Activity, href: "/activity", active: path === "/activity" && !termOpen && !sheet },
     {
       key: "more",
       label: "More",
       icon: MenuIcon,
       onClick: () => setSheet("more"),
-      active: sheet === "more",
-      badge: version.info?.updateAvailable ? <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-green ring-2 ring-bg" /> : null,
+      active: sheet === "more" || (inMore && !termOpen && !sheet),
+      badge: version.info?.updateAvailable ? <span className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-accent ring-2 ring-paper" /> : null,
     },
   ];
 
   return (
     <>
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper pb-[max(env(safe-area-inset-bottom),12px)] md:hidden"
         aria-label="Main"
       >
-        <div className="grid h-[64px] grid-cols-5">
+        <div className="grid h-[64px] grid-cols-4">
           {items.map((it) => {
             const inner = (
               <>
-                <span className={clsx("relative grid h-8 w-14 place-items-center rounded-full transition-colors", it.active && "bg-blue/15")}>
-                  <it.icon size={20} strokeWidth={it.active ? 2.3 : 1.9} />
+                <span className="relative grid h-7 place-items-center">
+                  <it.icon size={22} strokeWidth={1.8} />
                   {it.badge}
                 </span>
-                <span className={clsx("text-[11px]", it.active ? "font-semibold" : "font-medium")}>{it.label}</span>
+                <span className="text-[11px] font-medium">{it.label}</span>
               </>
             );
             const cls = clsx(
               "relative flex flex-col items-center justify-center gap-0.5 transition-colors",
-              it.active ? "text-blue" : "text-fg-3",
+              it.active ? "text-accent" : "text-fg-3",
             );
             return it.href ? (
               <Link
                 key={it.key}
                 href={it.href}
+                aria-current={it.active ? "page" : undefined}
                 className={cls}
                 onClick={() => {
                   setSheet(null);
@@ -564,15 +597,15 @@ export function MachinesView() {
   return (
     <div className="mx-auto max-w-2xl px-3 pt-3 pb-8 md:pt-7">
       <div className="flex items-center gap-2 px-2 pb-2">
-        <p className="flex-1 text-[13px] text-fg-4">{fleet.loaded ? `${online} of ${fleet.nodes.length} online` : "Connecting…"}</p>
+        <p className="flex-1 text-[14px] text-fg-3">{fleet.loaded ? `${online} of ${fleet.nodes.length} online` : "Connecting…"}</p>
         <Button size="sm" variant="secondary" icon={Plus} onClick={actions.addMachine}>
           Add machine
         </Button>
       </div>
-      <div className="card space-y-0.5 rounded-2xl p-1.5">
+      <div className="card space-y-0.5 p-1.5">
         {fleet.loaded && fleet.nodes.length === 0 && (
-          <button onClick={actions.addMachine} className="w-full cursor-pointer rounded-xl px-4 py-8 text-center text-[13.5px] text-fg-3 active:bg-hl">
-            No machines yet. <span className="text-blue">Add your first one</span>
+          <button onClick={actions.addMachine} className="w-full cursor-pointer rounded-xl px-4 py-8 text-center text-[13.5px] text-fg-3 active:bg-well-2">
+            No machines yet. <span className="text-accent">Add your first one</span>
           </button>
         )}
         {!fleet.loaded && [0, 1, 2, 3].map((i) => <div key={i} className="skeleton m-1 h-14 rounded-xl opacity-50" />)}
@@ -586,17 +619,17 @@ export function MachinesView() {
   );
 }
 
-function SheetItem({ icon: Icon, label, hint, onClick, tone }: { icon: typeof Search; label: string; hint?: string; onClick: () => void; tone?: "red" | "green" | "yellow" }) {
+function SheetItem({ icon: Icon, label, hint, onClick, tone }: { icon: typeof Search; label: string; hint?: string; onClick: () => void; tone?: "bad" | "accent" | "warn" }) {
   return (
-    <button onClick={onClick} className="flex min-h-14 w-full cursor-pointer items-center gap-3.5 rounded-xl px-3 py-2.5 text-left active:bg-hl">
-      <span className={clsx("grid size-9 place-items-center rounded-lg", tone === "red" ? "bg-red/10 text-red" : tone === "green" ? "bg-green/10 text-green" : tone === "yellow" ? "bg-yellow/10 text-yellow" : "bg-hl/70 text-fg-2")}>
+    <button onClick={onClick} className="flex min-h-14 w-full cursor-pointer items-center gap-3.5 rounded-[13px] px-3 py-2.5 text-left active:bg-well">
+      <span className={clsx("grid size-10 place-items-center rounded-full", tone === "bad" ? "bg-bad/10 text-bad" : tone === "accent" ? "bg-accent-soft text-accent" : tone === "warn" ? "bg-warn/12 text-warn" : "tile")}>
         <Icon size={18} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={clsx("block text-[15px] font-medium", tone === "red" ? "text-red" : tone === "green" ? "text-green" : "text-fg")}>{label}</span>
-        {hint && <span className="block truncate text-[12.5px] text-fg-4">{hint}</span>}
+        <span className={clsx("block text-[15px] font-medium", tone === "bad" ? "text-bad" : "text-fg")}>{label}</span>
+        {hint && <span className="block truncate text-[13px] text-fg-3">{hint}</span>}
       </span>
-      {tone !== "red" && <ChevronRight size={16} className="text-fg-5" />}
+      {tone !== "bad" && <ChevronRight size={16} className="text-fg-4" />}
     </button>
   );
 }
@@ -623,27 +656,28 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
     <Modal open={open} onClose={onClose} icon={MenuIcon} tone="neutral" title="More">
       <div className="-mx-2 space-y-0.5 pb-3">
         {version.info?.updateAvailable && version.info.latest && (
-          <SheetItem icon={ArrowUpCircle} label={`Fleet v${version.info.latest.version} available`} hint={`This panel runs v${version.info.current}`} onClick={go(version.open)} tone="green" />
+          <SheetItem icon={ArrowUpCircle} label={`Fleet v${version.info.latest.version} available`} hint={`This panel runs v${version.info.current}`} onClick={go(version.open)} tone="accent" />
         )}
         <SheetItem icon={Search} label="Search & actions" hint="Jump to a machine or run any action" onClick={go(() => palette.setOpen(true))} />
-        <SheetItem icon={Waypoints} label="Network" hint="Your machines by subnet" onClick={go(() => router.push("/network"))} />
+        <SheetItem icon={Globe} label="Network" hint="Your machines by subnet" onClick={go(() => router.push("/network"))} />
         <SheetItem icon={Activity} label="Activity" hint="Running and finished terminal sessions" onClick={go(() => router.push("/activity"))} />
-        <SheetItem icon={Network} label="AI proxy" hint="Subscriptions, API keys, usage" onClick={go(() => router.push("/proxy"))} />
+        <SheetItem icon={Sparkles} label="AI proxy" hint="Subscriptions, API keys, usage" onClick={go(() => router.push("/proxy"))} />
         <SheetItem icon={Plus} label="Add machine" hint="Indexed automatically over ssh" onClick={go(actions.addMachine)} />
         <SheetItem icon={Puzzle} label="Claude skill" hint="Teach Claude Code your machines" onClick={go(() => router.push("/skill"))} />
         <SheetItem icon={Play} label="Run command" hint="On one or several machines" onClick={go(() => actions.run())} />
         <SheetItem icon={CloudDownload} label="Update machines" hint={pending ? `${pending} pending` : "Everything current"} onClick={go(() => actions.update([]))} />
-        {me && !me.account && <SheetItem icon={ShieldAlert} label="Create the login account" hint="So other devices can sign in" onClick={go(() => router.push("/login"))} tone="yellow" />}
+        {me && !me.account && <SheetItem icon={ShieldAlert} label="Create the login account" hint="So other devices can sign in" onClick={go(() => router.push("/login"))} tone="warn" />}
         <SheetItem icon={Smartphone} label="Add a device" hint="Pairing code, signed-in devices" onClick={go(actions.devices)} />
+        <SheetItem icon={Settings} label="Settings" hint="Appearance, account, devices, updates" onClick={go(() => router.push("/settings/appearance"))} />
         {me?.account && <SheetItem icon={UserRound} label="Account" hint={`${me.username ?? ""} · password, two-factor`} onClick={go(actions.account)} />}
         {install.canInstall && <SheetItem icon={Download} label="Install app" hint="Add Fleet to your home screen" onClick={go(install.prompt)} />}
         {install.iosHint && (
-          <div className="mx-3 my-2 rounded-xl border border-line-2 bg-void/40 px-3.5 py-3 text-[13px] leading-relaxed text-fg-3">
+          <div className="well mx-3 my-2 px-3.5 py-3 text-[13px] leading-relaxed text-fg-3">
             <span className="font-medium text-fg-2">Install on iPhone:</span> tap <span className="text-fg-2">Share</span>, then{" "}
             <span className="text-fg-2">Add to Home Screen</span>.
           </div>
         )}
-        {me && !me.local && <SheetItem icon={LogOut} label="Sign out" hint={me.device?.name} onClick={signOut} tone="red" />}
+        {me && !me.local && <SheetItem icon={LogOut} label="Sign out" hint={me.device?.name} onClick={signOut} tone="bad" />}
       </div>
     </Modal>
   );

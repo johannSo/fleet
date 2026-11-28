@@ -12,9 +12,13 @@ import {
   CloudDownload,
   KeyRound,
   Laptop,
+  Moon,
+  Palette,
+  Settings,
+  Sun,
+  SunMoon,
   LayoutGrid,
   Monitor,
-  Network,
   Play,
   Plus,
   Power,
@@ -26,16 +30,19 @@ import {
   SquareTerminal,
   UserRound,
   Users,
+  Globe,
+  Sparkles,
   Waves,
-  Waypoints,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ACCENTS } from "@/lib/appearance";
 import { useActions } from "./actions";
+import { setAccent, setTheme, useAppearance } from "./appearance";
 import { useFleet } from "./fleet-provider";
 import { useTerminals } from "./terminal-provider";
-import { ACCENT, Kbd, StatusDot } from "./ui";
+import { Kbd, StatusDot } from "./ui";
 
 const KIND_ICON: Record<string, typeof Search> = { desktop: Monitor, laptop: Laptop, "raspberry-pi": CircuitBoard, server: Server, vps: Cloud };
 
@@ -70,15 +77,15 @@ function Item({
       value={value}
       keywords={keywords}
       onSelect={onSelect}
-      className={clsx(className, "group mx-1.5 flex h-9 cursor-pointer items-center gap-3 rounded-md px-2.5 text-[13px] text-fg-2 data-[selected=true]:text-fg pointer-coarse:h-11 pointer-coarse:text-[15px]")}
+      className={clsx(className, "group mx-1.5 flex h-10 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-[14px] text-fg-2 data-[selected=true]:text-fg pointer-coarse:h-11 pointer-coarse:text-[15px]")}
     >
       <Icon
         size={15}
-        className={clsx(tone === "danger" ? "text-red" : tone === "warning" ? "text-yellow" : "text-fg-4 group-data-[selected=true]:text-blue")}
+        className={clsx(tone === "danger" ? "text-bad" : tone === "warning" ? "text-warn" : "text-fg-3 group-data-[selected=true]:text-accent")}
       />
       <span className="flex min-w-0 flex-1 items-center gap-2 truncate">{children}</span>
-      {hint && <span className="text-[11px] text-fg-4">{hint}</span>}
-      <ArrowRight size={13} className="text-fg-5 opacity-0 group-data-[selected=true]:opacity-100" />
+      {hint && <span className="text-[12px] text-fg-3">{hint}</span>}
+      <ArrowRight size={13} className="text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
     </Command.Item>
   );
 }
@@ -101,6 +108,7 @@ export function CommandPalette({ children }: { children: React.ReactNode }) {
   const fleet = useFleet();
   const actions = useActions();
   const term = useTerminals();
+  const appearance = useAppearance();
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
@@ -137,13 +145,13 @@ export function CommandPalette({ children }: { children: React.ReactNode }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.12 }}
           >
-            <div className="fixed inset-0 bg-[#0a0b10]/70 backdrop-blur-[3px]" onClick={() => setOpen(false)} />
+            <div className="fixed inset-0 bg-black/45 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
             <motion.div
               initial={{ opacity: 0, y: 8, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.985 }}
               transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
-              className="relative w-full max-w-[600px] overflow-hidden rounded-xl border border-line-2 bg-[#171821] shadow-[0_40px_100px_-20px_rgba(0,0,0,0.85)]"
+              className="relative w-full max-w-[600px] overflow-hidden rounded-[20px] border border-line bg-paper shadow-[0_40px_100px_-24px_rgb(0_0_0/0.5)]"
             >
               <Command
                 label="Command palette"
@@ -156,22 +164,22 @@ export function CommandPalette({ children }: { children: React.ReactNode }) {
                   }
                 }}
               >
-                <div className="flex h-12 items-center gap-3 border-b border-line-2 px-4">
-                  <Search size={16} className="text-fg-4" />
+                <div className="flex h-12 items-center gap-3 border-b border-line px-4">
+                  <Search size={16} className="text-fg-3" />
                   <Command.Input
                     autoFocus
                     value={q}
                     onValueChange={setQ}
                     placeholder="Type a machine or an action…"
-                    className="h-full flex-1 bg-transparent text-[14px] text-fg placeholder:text-fg-5 focus:outline-none"
+                    className="h-full flex-1 bg-transparent text-[14px] text-fg placeholder:text-fg-3 focus:outline-none"
                   />
                   <Kbd className="pointer-coarse:hidden">Esc</Kbd>
-                  <button onClick={() => setOpen(false)} className="hidden cursor-pointer text-[14px] text-blue pointer-coarse:block">
+                  <button onClick={() => setOpen(false)} className="hidden cursor-pointer text-[14px] text-accent pointer-coarse:block">
                     Cancel
                   </button>
                 </div>
                 <Command.List className="max-h-[62dvh] overflow-y-auto overscroll-contain py-1.5 sm:max-h-[52vh] [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)] pb-6">
-                  <Command.Empty className="py-10 text-center text-[13px] text-fg-4">No matches for “{q}”.</Command.Empty>
+                  <Command.Empty className="py-10 text-center text-[13px] text-fg-3">No matches for “{q}”.</Command.Empty>
 
                   <Command.Group heading="Machines">
                     {[...fleet.nodes]
@@ -186,11 +194,11 @@ export function CommandPalette({ children }: { children: React.ReactNode }) {
                         hint={<span className="font-mono pointer-coarse:hidden">{n.ips[0]?.value}</span>}
                       >
                         <StatusDot status={fleet.displayStatus(n.id)} size={6} />
-                        <span className={clsx("font-mono font-semibold", fleet.displayStatus(n.id) === "online" ? ACCENT[fleet.accent(n.id)]?.text : "text-fg-3")}>
+                        <span className={clsx("font-mono font-semibold", fleet.displayStatus(n.id) === "online" ? "text-fg" : "text-fg-3")}>
                           {n.id}
                         </span>
-                        <span className="truncate text-fg-4 pointer-coarse:hidden">{n.use.replace(/[`*]/g, "").split(/[;,]/)[0]}</span>
-                        <span className="hidden truncate text-[13px] text-fg-4 pointer-coarse:inline">
+                        <span className="truncate text-fg-3 pointer-coarse:hidden">{n.use.replace(/[`*]/g, "").split(/[;,]/)[0]}</span>
+                        <span className="hidden truncate text-[13px] text-fg-3 pointer-coarse:inline">
                           {fleet.displayStatus(n.id) === "online" ? `CPU ${Math.round(fleet.states[n.id]?.metrics?.cpu ?? 0)}%` : "offline"}
                         </span>
                       </Item>
@@ -236,13 +244,13 @@ export function CommandPalette({ children }: { children: React.ReactNode }) {
                     <Item value="overview dashboard home" icon={LayoutGrid} onSelect={() => run(() => router.push("/"))}>
                       Overview
                     </Item>
-                    <Item value="network subnets addresses gateway lan vlan map" icon={Waypoints} onSelect={() => run(() => router.push("/network"))}>
+                    <Item value="network subnets addresses gateway lan vlan map" icon={Globe} onSelect={() => run(() => router.push("/network"))}>
                       Network
                     </Item>
                     <Item value="activity sessions history" icon={Activity} onSelect={() => run(() => router.push("/activity"))}>
                       Activity
                     </Item>
-                    <Item value="ai proxy cliproxyapi gateway endpoint" icon={Network} onSelect={() => run(() => router.push("/proxy"))}>
+                    <Item value="ai proxy cliproxyapi gateway endpoint" icon={Sparkles} onSelect={() => run(() => router.push("/proxy"))}>
                       AI proxy
                     </Item>
                     <Item value="proxy accounts subscriptions sign in login claude codex oauth" icon={Users} onSelect={() => run(() => router.push("/proxy/accounts"))}>
@@ -260,15 +268,34 @@ export function CommandPalette({ children }: { children: React.ReactNode }) {
                     <Item value="proxy traffic raw prompts answers requests clickhouse" icon={Waves} onSelect={() => run(() => router.push("/proxy/traffic"))}>
                       AI proxy: traffic
                     </Item>
+                    <Item value="settings appearance theme accent colour color dark light mode" icon={Palette} onSelect={() => run(() => router.push("/settings/appearance"))}>
+                      Settings: appearance
+                    </Item>
+                    <Item value="settings account devices updates version" icon={Settings} onSelect={() => run(() => router.push("/settings/account"))}>
+                      Settings
+                    </Item>
+                  </Command.Group>
+
+                  <Command.Group heading="Appearance">
+                    {(["light", "dark", "system"] as const).map((t) => (
+                      <Item key={t} value={`theme ${t} mode appearance`} icon={t === "dark" ? Moon : t === "light" ? Sun : SunMoon} hint={appearance.theme === t ? "current" : undefined} onSelect={() => run(() => setTheme(t))}>
+                        Theme: {t === "system" ? "match system" : t}
+                      </Item>
+                    ))}
+                    {ACCENTS.map((a) => (
+                      <Item key={a} value={`accent colour color ${a} appearance`} icon={Palette} hint={appearance.accent === a ? "current" : undefined} onSelect={() => run(() => setAccent(a))}>
+                        Accent: {a}
+                      </Item>
+                    ))}
                   </Command.Group>
 
                   {online.length > 0 && (
                     <Command.Group heading="Power & updates">
                       {online.map((n) => (
                         <Item key={`u${n.id}`} value={`update upgrade ${n.id}`} icon={CloudDownload} onSelect={() => run(() => actions.update(n.id))}>
-                          Update <span className={clsx("font-mono", ACCENT[fleet.accent(n.id)]?.text)}>{n.id}</span>
+                          Update <span className={clsx("font-mono", "text-fg")}>{n.id}</span>
                           {(fleet.updates[n.id]?.count ?? 0) > 0 && (
-                            <span className="rounded-full bg-blue/12 px-1.5 text-[10.5px] font-semibold text-blue">{fleet.updates[n.id]!.count}</span>
+                            <span className="rounded-full bg-accent/12 px-1.5 text-[10.5px] font-semibold text-accent">{fleet.updates[n.id]!.count}</span>
                           )}
                         </Item>
                       ))}
@@ -280,7 +307,7 @@ export function CommandPalette({ children }: { children: React.ReactNode }) {
                           tone="warning"
                           onSelect={() => run(() => actions.power(n.id, "reboot"))}
                         >
-                          Reboot <span className={clsx("font-mono", ACCENT[fleet.accent(n.id)]?.text)}>{n.id}</span>…
+                          Reboot <span className={clsx("font-mono", "text-fg")}>{n.id}</span>…
                         </Item>
                       ))}
                       {online.map((n) => (
@@ -291,13 +318,13 @@ export function CommandPalette({ children }: { children: React.ReactNode }) {
                           tone="danger"
                           onSelect={() => run(() => actions.power(n.id, "shutdown"))}
                         >
-                          Shut down <span className={clsx("font-mono", ACCENT[fleet.accent(n.id)]?.text)}>{n.id}</span>…
+                          Shut down <span className={clsx("font-mono", "text-fg")}>{n.id}</span>…
                         </Item>
                       ))}
                     </Command.Group>
                   )}
                 </Command.List>
-                <div className="hidden h-9 items-center gap-4 border-t border-line-2 bg-void/40 px-4 text-[11px] text-fg-4 pointer-fine:flex">
+                <div className="hidden h-9 items-center gap-4 border-t border-line bg-well px-4 text-[11px] text-fg-3 pointer-fine:flex">
                   <span className="flex items-center gap-1.5">
                     <Kbd>↑</Kbd>
                     <Kbd>↓</Kbd> navigate
