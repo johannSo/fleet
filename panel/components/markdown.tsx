@@ -9,7 +9,7 @@ function inline(text: string, key = ""): ReactNode[] {
     if (!p) return null;
     if (p.startsWith("`") && p.endsWith("`") && p.length > 1)
       return (
-        <code key={k} className="rounded bg-cyan/[0.08] px-1 py-px font-mono text-[0.88em] break-words text-cyan/90">
+        <code key={k} className="rounded bg-well-2 px-1 py-px font-mono text-[0.88em] break-words text-fg-2">
           {p.slice(1, -1)}
         </code>
       );
@@ -24,7 +24,7 @@ function inline(text: string, key = ""): ReactNode[] {
     const url = link ? link[2] : /^https?:\/\//.test(p) ? p : null;
     if (url)
       return (
-        <a key={k} href={url} target="_blank" rel="noopener noreferrer" className="text-blue underline decoration-blue/50 decoration-dotted underline-offset-[3px] hover:decoration-solid">
+        <a key={k} href={url} target="_blank" rel="noopener noreferrer" className="text-accent underline decoration-accent/50 decoration-dotted underline-offset-[3px] hover:decoration-solid">
           {link ? link[1] : p.replace(/^https?:\/\//, "")}
         </a>
       );
@@ -131,7 +131,7 @@ export function Markdown({ text, className }: { text: string; className?: string
         switch (b.type) {
           case "code":
             return (
-              <pre key={i} className="overflow-x-auto rounded-lg border border-line bg-void/70 px-3 py-2.5 font-mono text-[12.5px] leading-[1.55] text-fg-2 [overflow-wrap:normal]">
+              <pre key={i} className="overflow-x-auto rounded-lg border border-line bg-well px-3 py-2.5 font-mono text-[12.5px] leading-[1.55] text-fg-2 [overflow-wrap:normal]">
                 {b.text}
               </pre>
             );
@@ -142,17 +142,17 @@ export function Markdown({ text, className }: { text: string; className?: string
               </div>
             );
           case "rule":
-            return <hr key={i} className="border-line-2" />;
+            return <hr key={i} className="border-line" />;
           case "quote":
             return (
-              <blockquote key={i} className="border-l-2 border-line-3 pl-3 whitespace-pre-line text-fg-3">
+              <blockquote key={i} className="border-l-2 border-line-strong pl-3 whitespace-pre-line text-fg-3">
                 {inline(b.text)}
               </blockquote>
             );
           case "list": {
             const Tag = b.ordered ? "ol" : "ul";
             return (
-              <Tag key={i} className={clsx("space-y-1 pl-5", b.ordered ? "list-decimal marker:text-fg-4" : "list-disc marker:text-fg-5")}>
+              <Tag key={i} className={clsx("space-y-1 pl-5", b.ordered ? "list-decimal marker:text-fg-3" : "list-disc marker:text-fg-3")}>
                 {b.items.map((it, j) => (
                   <li key={j} className="pl-0.5 whitespace-pre-line">
                     {inline(it, `${j}-`)}
@@ -165,7 +165,7 @@ export function Markdown({ text, className }: { text: string; className?: string
             return (
               <div key={i} className="overflow-x-auto rounded-lg border border-line">
                 <table className="w-full text-left text-[13px]">
-                  <thead className={clsx("bg-raised/60 text-fg", b.head.every((h) => !h) && "hidden")}>
+                  <thead className={clsx("bg-well text-fg", b.head.every((h) => !h) && "hidden")}>
                     <tr>
                       {b.head.map((h, j) => (
                         <th key={j} className="px-3 py-1.5 font-semibold whitespace-nowrap">

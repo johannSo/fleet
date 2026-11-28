@@ -23,9 +23,9 @@ const MAX_LINES = 5000;
 const PANEL_TRAFFIC = /127\.0\.0\.1\s+\|\s+\w+\s+"\/(v8|v0)\/management\/|127\.0\.0\.1\s+\|\s+GET\s+"\/v1\/models"/;
 
 function levelClass(line: string): string {
-  if (/\[(error|fatal|panic)\s*\]/i.test(line) || /\|\s+5\d\d\s+\|/.test(line)) return "text-red";
-  if (/\[warn(ing)?\s*\]/i.test(line) || /\|\s+4\d\d\s+\|/.test(line)) return "text-yellow";
-  if (/\[debug\s*\]/i.test(line)) return "text-fg-5";
+  if (/\[(error|fatal|panic)\s*\]/i.test(line) || /\|\s+5\d\d\s+\|/.test(line)) return "text-bad";
+  if (/\[warn(ing)?\s*\]/i.test(line) || /\|\s+4\d\d\s+\|/.test(line)) return "text-warn";
+  if (/\[debug\s*\]/i.test(line)) return "text-fg-3";
   return "text-fg-3";
 }
 
@@ -41,7 +41,7 @@ export function LogsView() {
             ["service", "Service output"],
           ] as const
         ).map(([id, label]) => (
-          <button key={id} onClick={() => setTab(id)} className={clsx("h-7.5 cursor-pointer rounded-md px-3 text-[12.5px] font-medium transition-colors pointer-coarse:h-9", tab === id ? "bg-hl text-fg" : "text-fg-4 hover:bg-hover hover:text-fg-2")}>
+          <button key={id} onClick={() => setTab(id)} className={clsx("h-7.5 cursor-pointer rounded-md px-3 text-[12.5px] font-medium transition-colors pointer-coarse:h-9", tab === id ? "bg-well-2 text-fg" : "text-fg-3 hover:bg-well hover:text-fg-2")}>
             {label}
           </button>
         ))}
@@ -102,8 +102,8 @@ function ProxyLog() {
       right={
         <>
           <div className="relative">
-            <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-4" />
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter lines" className="h-7.5 w-48 rounded-md border border-line-2 bg-panel/80 pr-2 pl-8 text-[12.5px] text-fg placeholder:text-fg-5 focus:border-blue/60 pointer-coarse:h-9" />
+            <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-3" />
+            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter lines" className="h-7.5 w-48 rounded-md border border-line bg-paper pr-2 pl-8 text-[12.5px] text-fg placeholder:text-fg-3 focus:border-accent/60 pointer-coarse:h-9" />
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-[12px] text-fg-3">
             <Toggle label="Hide the panel's own calls" checked={hidePanel} onChange={setHidePanel} />
@@ -127,10 +127,10 @@ function ProxyLog() {
             const el = e.currentTarget;
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
           }}
-          className="card h-[calc(100dvh-330px)] min-h-[320px] overflow-auto rounded-xl bg-void/70 p-3 font-mono text-[11.5px] leading-[1.6]"
+          className="card h-[calc(100dvh-330px)] min-h-[320px] overflow-auto rounded-xl bg-well p-3 font-mono text-[11.5px] leading-[1.6]"
         >
           {shown.length === 0 ? (
-            <div className="p-4 text-fg-4">{filter ? "No matching lines." : "Nothing logged yet."}</div>
+            <div className="p-4 text-fg-3">{filter ? "No matching lines." : "Nothing logged yet."}</div>
           ) : (
             shown.map((l, i) => (
               <div key={i} className={clsx("break-all whitespace-pre-wrap", levelClass(l))}>
@@ -143,7 +143,7 @@ function ProxyLog() {
       <Modal
         open={clearing}
         onClose={() => setClearing(false)}
-        tone="red"
+        tone="bad"
         title="Clear the proxy log?"
         description="Deletes CLIProxyAPI's log files. The panel's own usage history is kept."
         footer={
@@ -183,12 +183,12 @@ function ErrorFiles() {
       ) : (
         <div className="card divide-y divide-line overflow-hidden rounded-xl">
           {files.data.map((f) => (
-            <a key={f.name} href={`/api/proxy/m/observability/logs/errors/${encodeURIComponent(f.name)}`} className="flex items-center gap-3 px-4 py-2.5 text-[12.5px] hover:bg-hover/60">
-              <FileWarning size={14} className="text-red" />
+            <a key={f.name} href={`/api/proxy/m/observability/logs/errors/${encodeURIComponent(f.name)}`} className="flex items-center gap-3 px-4 py-2.5 text-[12.5px] hover:bg-well">
+              <FileWarning size={14} className="text-bad" />
               <span className="min-w-0 flex-1 truncate font-mono text-fg-2">{f.name}</span>
-              <span className="text-fg-4 tabular">{new Date(f.modified * 1000).toLocaleString()}</span>
-              <span className="w-16 text-right text-fg-4 tabular">{bytes(f.size)}</span>
-              <Download size={14} className="text-fg-4" />
+              <span className="text-fg-3 tabular">{new Date(f.modified * 1000).toLocaleString()}</span>
+              <span className="w-16 text-right text-fg-3 tabular">{bytes(f.size)}</span>
+              <Download size={14} className="text-fg-3" />
             </a>
           ))}
         </div>
@@ -205,7 +205,7 @@ function ServiceOutput() {
   }, [out.data]);
   return (
     <Section title="Service output" hint="The systemd journal of fleet-proxy.service. If the proxy won't start, the reason is here.">
-      <pre ref={box} className="card h-[calc(100dvh-330px)] min-h-[320px] overflow-auto rounded-xl bg-void/70 p-3 font-mono text-[11.5px] leading-[1.6] whitespace-pre-wrap text-fg-3">
+      <pre ref={box} className="card h-[calc(100dvh-330px)] min-h-[320px] overflow-auto rounded-xl bg-well p-3 font-mono text-[11.5px] leading-[1.6] whitespace-pre-wrap text-fg-3">
         {out.data ?? "Loading…"}
       </pre>
     </Section>

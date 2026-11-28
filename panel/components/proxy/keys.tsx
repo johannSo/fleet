@@ -63,16 +63,16 @@ export function KeysView() {
             const visible = shown.has(k);
             return (
               <div key={k} className="flex items-center gap-3 px-4 py-3 max-sm:flex-wrap max-sm:px-3">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-yellow/10 text-yellow ring-1 ring-yellow/25 ring-inset">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-warn/10 text-warn ring-1 ring-warn/25 ring-inset">
                   <KeyRound size={15} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-mono text-[13px] text-fg">{visible ? k : mask(k)}</div>
-                  <div className="mt-0.5 text-[11.5px] text-fg-4 tabular">
+                  <div className="mt-0.5 text-[11.5px] text-fg-3 tabular">
                     {u ? (
                       <>
                         {u.requests.toLocaleString()} requests · {tokens(u.input + u.output)} tokens in 30 days
-                        {u.errors > 0 && <span className="text-red"> · {u.errors} failed</span>}
+                        {u.errors > 0 && <span className="text-bad"> · {u.errors} failed</span>}
                       </>
                     ) : (
                       "Not used in the last 30 days"
@@ -138,7 +138,7 @@ function AddKeyDialog({ open, onClose, onAdd }: { open: boolean; onClose: () => 
       open={open}
       onClose={onClose}
       icon={KeyRound}
-      tone="yellow"
+      tone="warn"
       title="New API key"
       description="A random key is filled in. You can also paste one a client already uses."
       footer={

@@ -24,9 +24,9 @@ function fmtTime(at: number): string {
 
 function statusTone(s: number) {
   if (!s) return "neutral" as const;
-  if (s >= 500) return "red" as const;
-  if (s >= 400) return s === 499 ? ("yellow" as const) : ("red" as const);
-  return "green" as const;
+  if (s >= 500) return "bad" as const;
+  if (s >= 400) return s === 499 ? ("warn" as const) : ("bad" as const);
+  return "ok" as const;
 }
 
 export function TrafficView() {
@@ -165,19 +165,19 @@ export function TrafficView() {
         right={
           <>
             <div className="relative">
-              <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-4" />
+              <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-3" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search prompts, answers, headers"
-                className="h-7.5 w-64 max-w-[60vw] rounded-md border border-line-2 bg-panel/80 pr-2 pl-8 text-[12.5px] text-fg placeholder:text-fg-5 focus:border-blue/60 pointer-coarse:h-9"
+                className="h-7.5 w-64 max-w-[60vw] rounded-md border border-line bg-paper pr-2 pl-8 text-[12.5px] text-fg placeholder:text-fg-3 focus:border-accent/60 pointer-coarse:h-9"
               />
             </div>
             <select
               value={model}
               onChange={(e) => setModel(e.target.value)}
               aria-label="Model"
-              className="h-7.5 max-w-44 rounded-md border border-line-2 bg-panel/80 px-2 text-[12.5px] text-fg-2 pointer-coarse:h-9"
+              className="h-7.5 max-w-44 rounded-md border border-line bg-paper px-2 text-[12.5px] text-fg-2 pointer-coarse:h-9"
             >
               <option value="">All models</option>
               {(models.data ?? []).map((m) => (
@@ -223,7 +223,7 @@ export function TrafficView() {
               {rows.map((r) => (
                 <RowItem key={keyOf(r)} r={r} active={keyOf(r) === selKey} onClick={() => setSel(keyOf(r))} />
               ))}
-              <div ref={sentinel} className="flex h-12 items-center justify-center text-[12px] text-fg-5">
+              <div ref={sentinel} className="flex h-12 items-center justify-center text-[12px] text-fg-3">
                 {loading ? <Spinner /> : more ? "" : `${rows.length.toLocaleString()} request${rows.length === 1 ? "" : "s"}`}
               </div>
             </div>
@@ -255,7 +255,7 @@ function StatusStrip({ s, error, onChanged }: { s: TrafficStatus | null; error: 
   if (!s.db.configured) {
     items.push(<span key="nc">ClickHouse isn&apos;t set up. Run <code className="font-mono text-fg-2">clickhouse/install.sh</code> from the fleet repo.</span>);
   } else if (!s.db.reachable) {
-    items.push(<span key="nr" className="text-red">Can&apos;t reach ClickHouse on {s.db.machine}: {s.db.error}</span>);
+    items.push(<span key="nr" className="text-bad">Can&apos;t reach ClickHouse on {s.db.machine}: {s.db.error}</span>);
   } else {
     items.push(
       <span key="db">
@@ -270,14 +270,14 @@ function StatusStrip({ s, error, onChanged }: { s: TrafficStatus | null; error: 
     );
   }
   if (s.capture.lastAt) items.push(<span key="last">last shipped {ago(s.capture.lastAt)}</span>);
-  if (s.capture.pending) items.push(<span key="p" className="text-yellow">{s.capture.pending} waiting</span>);
+  if (s.capture.pending) items.push(<span key="p" className="text-warn">{s.capture.pending} waiting</span>);
   return (
-    <div className="card mb-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl px-4 py-2.5 text-[12.5px] text-fg-4">
-      <Database size={14} className={s.db.reachable ? "text-green" : "text-fg-4"} />
+    <div className="card mb-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl px-4 py-2.5 text-[12.5px] text-fg-3">
+      <Database size={14} className={s.db.reachable ? "text-ok" : "text-fg-3"} />
       {items}
-      {s.capture.lastError && <span className="text-red">Last ship failed: {s.capture.lastError}</span>}
+      {s.capture.lastError && <span className="text-bad">Last ship failed: {s.capture.lastError}</span>}
       {s.requestLog === false && (
-        <span className="ml-auto flex items-center gap-2 text-yellow">
+        <span className="ml-auto flex items-center gap-2 text-warn">
           <CircleAlert size={13} /> Request logs are off, so nothing new is recorded.
           <Button
             size="sm"
@@ -301,7 +301,7 @@ function StatusStrip({ s, error, onChanged }: { s: TrafficStatus | null; error: 
         </span>
       )}
       {s.requestLog && (
-        <span className="ml-auto flex items-center gap-1.5 text-green">
+        <span className="ml-auto flex items-center gap-1.5 text-ok">
           <Radio size={13} /> Recording
         </span>
       )}
@@ -317,18 +317,18 @@ function RowItem({ r, active, onClick }: { r: TrafficRow; active: boolean; onCli
       onClick={onClick}
       className={clsx(
         "block w-full cursor-pointer border-b border-line px-3.5 py-2.5 text-left transition-colors last:border-b-0",
-        active ? "bg-hl" : "hover:bg-hover/60",
+        active ? "bg-well-2" : "hover:bg-well",
       )}
     >
-      <div className="flex items-center gap-2 text-[11.5px] text-fg-4">
+      <div className="flex items-center gap-2 text-[11.5px] text-fg-3">
         <ProviderMark provider={r.provider || null} size={16} />
         <span className="min-w-0 flex-1 truncate font-mono text-fg-2">{r.model || r.url}</span>
         {failed && <Badge tone={statusTone(r.status)}>{r.status || "?"}</Badge>}
         <span className="shrink-0 tabular">{fmtTime(r.at)}</span>
       </div>
-      <div className="mt-1 line-clamp-2 text-[12.5px] break-words text-fg">{r.prompt || <span className="text-fg-5">{r.url}</span>}</div>
-      {r.answer && <div className={clsx("mt-0.5 line-clamp-2 text-[12px] break-words", failed ? "text-red/90" : "text-fg-3")}>→ {r.answer}</div>}
-      <div className="mt-1 flex gap-3 text-[11px] text-fg-5 tabular">
+      <div className="mt-1 line-clamp-2 text-[12.5px] break-words text-fg">{r.prompt || <span className="text-fg-3">{r.url}</span>}</div>
+      {r.answer && <div className={clsx("mt-0.5 line-clamp-2 text-[12px] break-words", failed ? "text-bad/90" : "text-fg-3")}>→ {r.answer}</div>}
+      <div className="mt-1 flex gap-3 text-[11px] text-fg-3 tabular">
         {(r.input > 0 || r.output > 0) && (
           <span>
             {tokens(r.input)} in · {tokens(r.output)} out
@@ -336,7 +336,7 @@ function RowItem({ r, active, onClick }: { r: TrafficRow; active: boolean; onCli
         )}
         <span>{ms(r.end - r.at)}</span>
         <span>{bytes(r.bytes)}</span>
-        {r.attempts > 1 && <span className="text-yellow">{r.attempts} attempts</span>}
+        {r.attempts > 1 && <span className="text-warn">{r.attempts} attempts</span>}
       </div>
     </button>
   );
@@ -403,16 +403,16 @@ function RawViewer({ r }: { r: TrafficRow }) {
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-3.5 py-2">
         <div className="hidden min-w-0 flex-1 sm:block">
           <div className="truncate font-mono text-[12px] text-fg-2">{r.file}</div>
-          <div className="truncate text-[11px] text-fg-4">
+          <div className="truncate text-[11px] text-fg-3">
             {r.machine} · {r.account || r.provider || "no upstream"} · {r.key || "no key"} · {r.userAgent || "?"}
           </div>
         </div>
-        <div className="flex rounded-md bg-void/60 p-0.5 max-sm:mr-auto">
+        <div className="flex rounded-md bg-well p-0.5 max-sm:mr-auto">
           {(["sections", "raw"] as const).map((m) => (
             <button
               key={m}
               onClick={() => setMode(m)}
-              className={clsx("h-6.5 cursor-pointer rounded px-2.5 text-[12px] font-medium", mode === m ? "bg-hl text-fg" : "text-fg-4 hover:text-fg-2")}
+              className={clsx("h-6.5 cursor-pointer rounded px-2.5 text-[12px] font-medium", mode === m ? "bg-well-2 text-fg" : "text-fg-3 hover:text-fg-2")}
             >
               {m === "sections" ? "Sections" : "Raw"}
             </button>
@@ -427,7 +427,7 @@ function RawViewer({ r }: { r: TrafficRow }) {
       </div>
       <div ref={box} className="min-h-0 flex-1 overflow-auto p-3.5">
         {err ? (
-          <div className="text-[12.5px] text-red">{err}</div>
+          <div className="text-[12.5px] text-bad">{err}</div>
         ) : raw == null ? (
           <Spinner />
         ) : mode === "raw" ? (
@@ -436,8 +436,8 @@ function RawViewer({ r }: { r: TrafficRow }) {
           <>
             {convo && (convo.prompt || convo.answer) && (
               <div className="mb-4 grid gap-2">
-                {convo.prompt && <Bubble label="Prompt" text={convo.prompt} tone="blue" />}
-                {convo.answer && <Bubble label="Answer" text={convo.answer} tone={r.status >= 400 ? "red" : "green"} />}
+                {convo.prompt && <Bubble label="Prompt" text={convo.prompt} tone="accent" />}
+                {convo.answer && <Bubble label="Answer" text={convo.answer} tone={r.status >= 400 ? "bad" : "ok"} />}
               </div>
             )}
             {sections.map((s, i) => (
@@ -450,15 +450,15 @@ function RawViewer({ r }: { r: TrafficRow }) {
   );
 }
 
-function Bubble({ label, text, tone }: { label: string; text: string; tone: "blue" | "green" | "red" }) {
+function Bubble({ label, text, tone }: { label: string; text: string; tone: "accent" | "ok" | "bad" }) {
   const [all, setAll] = useState(false);
   const long = text.length > 1500;
   return (
-    <div className={clsx("rounded-lg border p-3", tone === "blue" ? "border-blue/25 bg-blue/[0.05]" : tone === "green" ? "border-green/25 bg-green/[0.05]" : "border-red/25 bg-red/[0.05]")}>
-      <div className={clsx("mb-1 text-[10.5px] font-semibold tracking-[0.08em] uppercase", tone === "blue" ? "text-blue" : tone === "green" ? "text-green" : "text-red")}>{label}</div>
+    <div className={clsx("rounded-lg border p-3", tone === "accent" ? "border-accent/25 bg-accent/[0.05]" : tone === "ok" ? "border-ok/25 bg-ok/[0.05]" : "border-bad/25 bg-bad/[0.05]")}>
+      <div className={clsx("mb-1 text-[10.5px] font-semibold tracking-[0.08em] uppercase", tone === "accent" ? "text-accent" : tone === "ok" ? "text-ok" : "text-bad")}>{label}</div>
       <div className="text-[12.5px] leading-relaxed break-words whitespace-pre-wrap text-fg-2">{long && !all ? `${text.slice(0, 1500)}…` : text}</div>
       {long && (
-        <button onClick={() => setAll((v) => !v)} className="mt-1 cursor-pointer text-[11.5px] text-fg-4 hover:text-fg-2">
+        <button onClick={() => setAll((v) => !v)} className="mt-1 cursor-pointer text-[11.5px] text-fg-3 hover:text-fg-2">
           {all ? "Show less" : `Show all (${text.length.toLocaleString()} characters)`}
         </button>
       )}
@@ -467,11 +467,11 @@ function Bubble({ label, text, tone }: { label: string; text: string; tone: "blu
 }
 
 function sectionTone(name: string) {
-  if (name === "RESPONSE") return "text-green";
-  if (name.startsWith("API ERROR")) return "text-red";
-  if (name.startsWith("API RESPONSE")) return "text-cyan";
-  if (name.startsWith("API REQUEST")) return "text-magenta";
-  if (name === "REQUEST BODY") return "text-blue";
+  if (name === "RESPONSE") return "text-ok";
+  if (name.startsWith("API ERROR")) return "text-bad";
+  if (name.startsWith("API RESPONSE")) return "text-fg-2";
+  if (name.startsWith("API REQUEST")) return "text-fg-2";
+  if (name === "REQUEST BODY") return "text-accent";
   return "text-fg-3";
 }
 
@@ -493,13 +493,13 @@ function SectionBlock({ s }: { s: LogSection }) {
     return s.body;
   }, [open, s]);
   return (
-    <div className="mb-2 overflow-hidden rounded-lg border border-line-2">
-      <button onClick={() => setOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-2 bg-void/40 px-3 py-1.5 text-left hover:bg-hover/50">
-        {open ? <ChevronDown size={13} className="text-fg-4" /> : <ChevronRight size={13} className="text-fg-4" />}
+    <div className="mb-2 overflow-hidden rounded-lg border border-line">
+      <button onClick={() => setOpen((v) => !v)} className="flex w-full cursor-pointer items-center gap-2 bg-well px-3 py-1.5 text-left hover:bg-well">
+        {open ? <ChevronDown size={13} className="text-fg-3" /> : <ChevronRight size={13} className="text-fg-3" />}
         <span className={clsx("font-mono text-[11.5px] font-semibold", sectionTone(s.name))}>{s.name}</span>
-        <span className="ml-auto text-[11px] text-fg-5 tabular">{bytes(s.body.length)}</span>
+        <span className="ml-auto text-[11px] text-fg-3 tabular">{bytes(s.body.length)}</span>
       </button>
-      {open && <BigPre text={body} className="border-t border-line-2 p-3" />}
+      {open && <BigPre text={body} className="border-t border-line p-3" />}
     </div>
   );
 }

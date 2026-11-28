@@ -36,7 +36,7 @@ import { api, MachineDialog, type MachineDialogState, type MachineSection } from
 import { useIsMobile } from "./hooks";
 import { ApprovalBadge, ApprovalNote } from "./approval";
 import { Md } from "./md";
-import { ACCENT, Badge, Button, HoldButton, Kbd, Modal, Spinner, StatusDot } from "./ui";
+import { Badge, Button, HoldButton, Kbd, Modal, Spinner, StatusDot } from "./ui";
 
 type Dialog =
   | { type: "power"; node: string; kind: "reboot" | "shutdown" }
@@ -95,7 +95,7 @@ export function OsPicker({ value, onChange, label }: { value: UpdateOs | null | 
           onClick={() => onChange(o.id)}
           className={clsx(
             "min-h-8 cursor-pointer rounded-md border px-2.5 text-[12px] font-medium transition-colors pointer-coarse:min-h-10",
-            value === o.id ? "border-blue/50 bg-blue/[0.12] text-fg" : "border-line-2 bg-void/40 text-fg-3 hover:border-line-3 hover:text-fg-2",
+            value === o.id ? "border-accent/50 bg-accent/[0.12] text-fg" : "border-line bg-well text-fg-3 hover:border-line-strong hover:text-fg-2",
           )}
         >
           {o.label}
@@ -189,11 +189,11 @@ function useKept<T>(value: T | null): T | null {
 
 /* ---------------- power ---------------- */
 
-function Callout({ tone, icon: Icon, children }: { tone: "red" | "yellow" | "blue"; icon: typeof Info; children: React.ReactNode }) {
+function Callout({ tone, icon: Icon, children }: { tone: "bad" | "warn" | "accent"; icon: typeof Info; children: React.ReactNode }) {
   const cls = {
-    red: "border-red/25 bg-red/[0.07] text-red",
-    yellow: "border-yellow/25 bg-yellow/[0.07] text-yellow",
-    blue: "border-blue/25 bg-blue/[0.07] text-blue",
+    bad: "border-bad/25 bg-bad/[0.07] text-bad",
+    warn: "border-warn/25 bg-warn/[0.07] text-warn",
+    accent: "border-accent/25 bg-accent/[0.07] text-accent",
   }[tone];
   return (
     <div className={clsx("flex gap-2.5 rounded-lg border px-3 py-2.5 text-[12.5px] leading-relaxed", cls)}>
@@ -228,7 +228,7 @@ function PowerDialog({
     fleet.markPower(d.node, d.kind);
     toast(reboot ? `Rebooting ${d.node}…` : `Shutting down ${d.node}…`, {
       description: reboot ? "We'll let you know when it's back." : "It will show as powered off once it drops.",
-      icon: reboot ? <RotateCw size={15} className="text-yellow" /> : <Power size={15} className="text-red" />,
+      icon: reboot ? <RotateCw size={15} className="text-warn" /> : <Power size={15} className="text-bad" />,
     });
   };
 
@@ -237,7 +237,7 @@ function PowerDialog({
       open={!!dialog}
       onClose={onClose}
       icon={reboot ? RotateCw : Power}
-      tone={reboot ? "yellow" : "red"}
+      tone={reboot ? "warn" : "bad"}
       title={
         <>
           {reboot ? "Reboot" : "Shut down"} <span className="font-mono">{d.node}</span>?
@@ -256,7 +256,7 @@ function PowerDialog({
           <HoldButton
             onConfirm={confirm}
             icon={reboot ? RotateCw : Power}
-            tone={reboot ? "yellow" : "red"}
+            tone={reboot ? "warn" : "bad"}
             className="max-sm:!h-[52px] max-sm:w-full max-sm:rounded-xl max-sm:text-[15px]"
             solid={phone}
           >
@@ -267,31 +267,31 @@ function PowerDialog({
     >
       <div className="space-y-2">
         {node?.local && (
-          <Callout tone="red" icon={Laptop2}>
-            <b className="text-red">This is the machine running the control panel.</b> The panel goes down with it, and sudo
+          <Callout tone="bad" icon={Laptop2}>
+            <b className="text-bad">This is the machine running the control panel.</b> The panel goes down with it, and sudo
             will ask for your password in the terminal.
           </Callout>
         )}
         {updating && (
-          <Callout tone="red" icon={AlertTriangle}>
+          <Callout tone="bad" icon={AlertTriangle}>
             An update is still running on <span className="font-mono">{d.node}</span>. Interrupting a package upgrade can break
             the system.
           </Callout>
         )}
         {live.length > 0 && !updating && (
-          <Callout tone="yellow" icon={TerminalSquare}>
+          <Callout tone="warn" icon={TerminalSquare}>
             {live.length} open terminal session{live.length > 1 ? "s" : ""} on <span className="font-mono">{d.node}</span> will
             be cut off.
           </Callout>
         )}
         {hint && (
-          <Callout tone="blue" icon={Info}>
+          <Callout tone="accent" icon={Info}>
             <Md text={hint.text} />
           </Callout>
         )}
         {!node?.local && (
-          <div className="rounded-lg border border-line-2 bg-void/40 px-3 py-2.5 font-mono text-[12px] text-fg-3">
-            <span className="text-fg-5">$</span> {node?.sshCommand ?? "ssh"} sudo systemctl {reboot ? "reboot" : "poweroff"}
+          <div className="rounded-lg border border-line bg-well px-3 py-2.5 font-mono text-[12px] text-fg-3">
+            <span className="text-fg-3">$</span> {node?.sshCommand ?? "ssh"} sudo systemctl {reboot ? "reboot" : "poweroff"}
           </div>
         )}
       </div>
@@ -381,7 +381,7 @@ function UpdateDialog({ dialog, onClose }: { dialog: { nodes: string[] } | null;
       open={!!dialog}
       onClose={onClose}
       icon={CloudDownload}
-      tone="blue"
+      tone="accent"
       width={600}
       title={single ? <>Update <span className="font-mono">{single}</span></> : "Update machines"}
       description={
@@ -405,14 +405,14 @@ function UpdateDialog({ dialog, onClose }: { dialog: { nodes: string[] } | null;
           <label className="mr-auto flex cursor-pointer items-center gap-2 text-[12.5px] text-fg-3 select-none">
             <span
               className={clsx(
-                "relative inline-flex h-[18px] w-8 items-center rounded-full transition-colors",
-                auto ? "bg-blue" : "bg-hl ring-1 ring-line-3 ring-inset",
+                "relative inline-flex h-6 w-10 items-center rounded-full transition-colors",
+                auto ? "bg-accent" : "bg-well-2 shadow-[inset_0_0_0_1px_var(--color-line)]",
               )}
             >
               <span
                 className={clsx(
-                  "absolute size-3.5 rounded-full shadow transition-transform",
-                  auto ? "translate-x-4 bg-[#11131c]" : "translate-x-0.5 bg-fg-2",
+                  "absolute size-[18px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-transform",
+                  auto ? "translate-x-[19px]" : "translate-x-[3px]",
                 )}
               />
             </span>
@@ -443,24 +443,24 @@ function UpdateDialog({ dialog, onClose }: { dialog: { nodes: string[] } | null;
     >
       {single ? (
         <div>
-          <div className="mb-2 flex items-center justify-between gap-3 rounded-lg border border-line-2 bg-void/40 px-3 py-2.5">
+          <div className="mb-2 flex items-center justify-between gap-3 rounded-lg border border-line bg-well px-3 py-2.5">
             <div className="flex items-center gap-2 text-[12.5px] text-fg-3">
               {loading && !info ? (
                 <>
                   <Spinner size={13} /> Checking for updates…
                 </>
               ) : info?.error ? (
-                <span className="text-red">{info.error}</span>
+                <span className="text-bad">{info.error}</span>
               ) : info && info.count === 0 ? (
                 <>
-                  <Check size={14} className="text-green" />
+                  <Check size={14} className="text-ok" />
                   <span className="text-fg-2">Up to date</span>
-                  <span className="text-fg-4">· checked {ago(info.checkedAt)}</span>
+                  <span className="text-fg-3">· checked {ago(info.checkedAt)}</span>
                 </>
               ) : (
                 <>
                   <span className="font-semibold text-fg">{info?.count ?? 0}</span> package{info?.count === 1 ? "" : "s"} to upgrade
-                  {info && <span className="text-fg-4">· checked {ago(info.checkedAt)}</span>}
+                  {info && <span className="text-fg-3">· checked {ago(info.checkedAt)}</span>}
                 </>
               )}
             </div>
@@ -471,7 +471,7 @@ function UpdateDialog({ dialog, onClose }: { dialog: { nodes: string[] } | null;
           {info && info.count > 0 && <PackageList info={info} loading={!!loading} />}
           {fleet.states[single]?.metrics?.rebootRequired && (
             <div className="mt-2.5">
-              <Callout tone="yellow" icon={RotateCw}>
+              <Callout tone="warn" icon={RotateCw}>
                 The running kernel is older than the installed one — reboot after updating.
               </Callout>
             </div>
@@ -498,39 +498,39 @@ function UpdateDialog({ dialog, onClose }: { dialog: { nodes: string[] } | null;
                 onClick={() => setPicked((p) => (on ? p.filter((x) => x !== id) : [...p, id]))}
                 className={clsx(
                   "flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-                  on ? "border-blue/40 bg-blue/[0.07]" : "border-line-2 bg-void/30 hover:border-line-3",
+                  on ? "border-accent/40 bg-accent/[0.07]" : "border-line bg-well hover:border-line-strong",
                 )}
               >
                 <span
                   className={clsx(
                     "grid size-4 place-items-center rounded-[4px] ring-1 ring-inset",
-                    on ? "bg-blue text-[#11131c] ring-blue" : "ring-line-3",
+                    on ? "bg-accent text-accent-ink ring-accent" : "ring-line-strong",
                   )}
                 >
                   {on && <Check size={11} strokeWidth={3} />}
                 </span>
                 <StatusDot status={st} size={7} />
-                <span className={clsx("font-mono text-[13px] font-semibold", ACCENT[fleet.accent(id)]?.text)}>{id}</span>
-                <span className="truncate text-[12px] text-fg-4">{n.os.split(",")[0]}</span>
+                <span className={clsx("font-mono text-[13px] font-semibold", "text-fg")}>{id}</span>
+                <span className="truncate text-[12px] text-fg-3">{n.os.split(",")[0]}</span>
                 <span className="ml-auto flex shrink-0 items-center gap-1.5">
                   {!n.updateOs && (
-                    <Badge tone={osPick[id] ? "neutral" : "yellow"} icon={osPick[id] ? undefined : HelpCircle}>
+                    <Badge tone={osPick[id] ? "neutral" : "warn"} icon={osPick[id] ? undefined : HelpCircle}>
                       {updateOsInfo(osPick[id])?.label ?? "OS?"}
                     </Badge>
                   )}
                   {n.updateScript && (approvalOf(fleet.states[id]?.metrics, n.updateScriptHash) === "pending" ? (
-                    <Badge tone="yellow" icon={ShieldAlert}>script not approved</Badge>
+                    <Badge tone="warn" icon={ShieldAlert}>script not approved</Badge>
                   ) : (
                     <Badge tone="neutral" icon={FileCode2}>script</Badge>
                   ))}
                   {u == null ? (
-                    <Spinner size={12} className="text-fg-4" />
+                    <Spinner size={12} className="text-fg-3" />
                   ) : u.error ? (
-                    <Badge tone="red">error</Badge>
+                    <Badge tone="bad">error</Badge>
                   ) : u.count > 0 ? (
-                    <Badge tone="blue">{u.count} pending</Badge>
+                    <Badge tone="accent">{u.count} pending</Badge>
                   ) : (
-                    <Badge tone="green" icon={Check}>
+                    <Badge tone="ok" icon={Check}>
                       up to date
                     </Badge>
                   )}
@@ -556,16 +556,16 @@ function UpdateDialog({ dialog, onClose }: { dialog: { nodes: string[] } | null;
 function OsQuestion({ node, value, onChange }: { node: FleetNode; value: UpdateOs | undefined; onChange: (os: UpdateOs) => void }) {
   const why = node.os ? <>Couldn&apos;t tell from &ldquo;{node.os}&rdquo;</> : <>It hasn&apos;t been indexed yet</>;
   return (
-    <div className={clsx("mt-2.5 rounded-lg border p-3", value ? "border-line-2 bg-void/40" : "border-yellow/30 bg-yellow/[0.06]")}>
+    <div className={clsx("mt-2.5 rounded-lg border p-3", value ? "border-line bg-well" : "border-warn/30 bg-warn/[0.06]")}>
       <div className="flex items-center gap-2 text-[12.5px] font-medium text-fg-2">
-        <HelpCircle size={14} className={value ? "text-fg-4" : "text-yellow"} />
+        <HelpCircle size={14} className={value ? "text-fg-3" : "text-warn"} />
         Which OS does <span className="font-mono">{node.id}</span> run?
       </div>
-      <p className="mt-0.5 mb-2.5 text-[11.5px] leading-relaxed text-fg-4">
+      <p className="mt-0.5 mb-2.5 text-[11.5px] leading-relaxed text-fg-3">
         {why}, so there&apos;s no knowing which updater to use. Your answer is saved to the machine.
       </p>
       <OsPicker value={value} onChange={onChange} label={`Which OS ${node.id} runs`} />
-      {value && <p className="mt-2 text-[11.5px] text-fg-4">Runs <span className="font-mono text-fg-3">{updateOsInfo(value)?.command}</span></p>}
+      {value && <p className="mt-2 text-[11.5px] text-fg-3">Runs <span className="font-mono text-fg-3">{updateOsInfo(value)?.command}</span></p>}
     </div>
   );
 }
@@ -575,12 +575,12 @@ function UpdaterLine({ node, pkg, onEdit }: { node: FleetNode | undefined; pkg?:
   const info = updateOsInfo(node?.updateOs);
   if (!node || !info) return null;
   return (
-    <div className="mt-2.5 flex items-center gap-2 text-[12px] text-fg-4">
+    <div className="mt-2.5 flex items-center gap-2 text-[12px] text-fg-3">
       <CloudDownload size={13} className="shrink-0" />
       <span>
         System update for <span className="text-fg-3">{info.label}</span> ({node.updateOsManual ? "chosen" : "detected"}): <span className="font-mono text-fg-3">{updaterLabel(node.updateOs, pkg)}</span>
       </span>
-      <button type="button" onClick={onEdit} className="cursor-pointer text-blue hover:underline">
+      <button type="button" onClick={onEdit} className="cursor-pointer text-accent hover:underline">
         Change
       </button>
     </div>
@@ -592,28 +592,28 @@ export function UpdateScriptCard({ node, onEdit }: { node: FleetNode | undefined
   if (!node) return null;
   if (!node.updateScript) {
     return (
-      <div className="mt-2.5 flex items-center gap-2 text-[12px] text-fg-4">
+      <div className="mt-2.5 flex items-center gap-2 text-[12px] text-fg-3">
         <FileCode2 size={13} className="shrink-0" />
         <span>No update script.</span>
-        <button type="button" onClick={onEdit} className="cursor-pointer text-blue hover:underline">
+        <button type="button" onClick={onEdit} className="cursor-pointer text-accent hover:underline">
           Add your own steps
         </button>
       </div>
     );
   }
   return (
-    <div className="mt-2.5 overflow-hidden rounded-lg border border-line-2 bg-void/40">
-      <div className="flex items-center gap-2 border-b border-line-2 px-3 py-1.5">
-        <FileCode2 size={13} className="shrink-0 text-fg-4" />
+    <div className="mt-2.5 overflow-hidden rounded-lg border border-line bg-well">
+      <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
+        <FileCode2 size={13} className="shrink-0 text-fg-3" />
         <span className="text-[12px] font-medium text-fg-2">Update script</span>
-        <span className="text-[11.5px] text-fg-4">runs {node.updateScriptWhen} the system update</span>
+        <span className="text-[11.5px] text-fg-3">runs {node.updateScriptWhen} the system update</span>
         <Button size="xs" variant="ghost" icon={Pencil} className="ml-auto" onClick={onEdit}>
           Edit
         </Button>
       </div>
       <pre className="max-h-40 overflow-auto px-3 py-2 font-mono text-[11.5px] leading-relaxed text-fg-3">{node.updateScript}</pre>
       {node.updateScriptHash && (
-        <div className="border-t border-line-2 px-3 py-2.5">
+        <div className="border-t border-line px-3 py-2.5">
           <ApprovalNote node={node} hash={node.updateScriptHash} what="this update script" />
         </div>
       )}
@@ -624,7 +624,7 @@ export function UpdateScriptCard({ node, onEdit }: { node: FleetNode | undefined
 export function PackageList({ info, loading, max = 200 }: { info?: { packages: { name: string; from: string; to: string }[] }; loading: boolean; max?: number }) {
   if (!info) {
     return (
-      <div className="space-y-1.5 rounded-lg border border-line-2 bg-void/40 p-3">
+      <div className="space-y-1.5 rounded-lg border border-line bg-well p-3">
         {[0, 1, 2].map((i) => (
           <div key={i} className="skeleton h-3.5 rounded" style={{ width: `${70 - i * 15}%` }} />
         ))}
@@ -633,22 +633,22 @@ export function PackageList({ info, loading, max = 200 }: { info?: { packages: {
   }
   if (info.packages.length === 0) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-green/20 bg-green/[0.05] px-3 py-3 text-[12.5px] text-green">
+      <div className="flex items-center gap-2 rounded-lg border border-ok/20 bg-ok/[0.05] px-3 py-3 text-[12.5px] text-ok">
         <Check size={14} /> Everything is up to date{loading ? "…" : "."}
       </div>
     );
   }
   return (
-    <div className="max-h-64 overflow-y-auto rounded-lg border border-line-2 bg-void/40 py-1">
+    <div className="max-h-64 overflow-y-auto rounded-lg border border-line bg-well py-1">
       {info.packages.slice(0, max).map((p) => (
-        <div key={p.name} className="flex items-center gap-2 px-3 py-[5px] font-mono text-[11.5px] hover:bg-hl/40">
+        <div key={p.name} className="flex items-center gap-2 px-3 py-[5px] font-mono text-[11.5px] hover:bg-well">
           <span className="min-w-0 flex-1 truncate text-fg-2">{p.name}</span>
-          <span className="hidden max-w-[34%] truncate text-fg-5 sm:block">{p.from}</span>
-          <ArrowRight size={11} className="shrink-0 text-fg-5" />
-          <span className="max-w-[34%] truncate text-teal">{p.to}</span>
+          <span className="hidden max-w-[34%] truncate text-fg-3 sm:block">{p.from}</span>
+          <ArrowRight size={11} className="shrink-0 text-fg-3" />
+          <span className="max-w-[34%] truncate text-fg-2">{p.to}</span>
         </div>
       ))}
-      {info.packages.length > max && <div className="px-3 py-1 text-[11px] text-fg-4">+{info.packages.length - max} more</div>}
+      {info.packages.length > max && <div className="px-3 py-1 text-[11px] text-fg-3">+{info.packages.length - max} more</div>}
     </div>
   );
 }
@@ -756,7 +756,7 @@ function RunDialog({
   const chip = (on: boolean) =>
     clsx(
       "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12px] font-medium ring-1 transition-all ring-inset",
-      on ? "bg-magenta/10 text-magenta ring-magenta/40" : "text-fg-3 ring-line-2 hover:text-fg hover:ring-line-3",
+      on ? "bg-well-2 text-fg-2 ring-line-strong" : "text-fg-3 ring-line hover:text-fg hover:ring-line-strong",
     );
 
   return (
@@ -764,13 +764,13 @@ function RunDialog({
       open={!!dialog}
       onClose={onClose}
       icon={SquareTerminal}
-      tone="magenta"
+      tone="neutral"
       width={640}
       title="Run command"
       description="A built-in command, or one of your saved commands on the machines that approved it. One terminal tab per machine."
       footer={
         <>
-          <span className="mr-auto hidden items-center gap-1.5 text-[11.5px] text-fg-4 sm:flex">
+          <span className="mr-auto hidden items-center gap-1.5 text-[11.5px] text-fg-3 sm:flex">
             <Kbd>Ctrl</Kbd>
             <Kbd>↵</Kbd> to run
           </span>
@@ -803,14 +803,13 @@ function RunDialog({
               const all = fleet.nodes.filter((n) => fleet.displayStatus(n.id) === "online").map((n) => n.id);
               setPicked((p) => (p.length === all.length ? [] : all));
             }}
-            className="inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[12px] font-medium text-fg-3 ring-1 ring-line-2 ring-inset hover:text-fg hover:ring-line-3"
+            className="inline-flex h-7 cursor-pointer items-center rounded-full px-3 text-[12px] font-medium text-fg-3 ring-1 ring-line ring-inset hover:text-fg hover:ring-line-strong"
           >
             All online
           </button>
           {fleet.nodes.map((n) => {
             const on = picked.includes(n.id);
             const st = fleet.displayStatus(n.id);
-            const a = ACCENT[fleet.accent(n.id)];
             return (
               <button
                 key={n.id}
@@ -818,7 +817,7 @@ function RunDialog({
                 onClick={() => setPicked((p) => (on ? p.filter((x) => x !== n.id) : [...p, n.id]))}
                 className={clsx(
                   "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-3 font-mono text-[12px] font-medium ring-1 transition-all ring-inset disabled:cursor-not-allowed disabled:opacity-40",
-                  on ? clsx(a.text, a.ring, a.soft) : "text-fg-4 ring-line-2 hover:text-fg-2 hover:ring-line-3",
+                  on ? "bg-accent-soft text-accent ring-accent/40" : "text-fg-3 ring-line hover:text-fg-2 hover:ring-line-strong",
                   st !== "online" && "line-through",
                 )}
                 title={st !== "online" ? `${n.id} is not reachable` : undefined}
@@ -841,7 +840,7 @@ function RunDialog({
 
         <div className="mb-1.5 flex items-center gap-2">
           <span className="text-[12px] font-medium text-fg-3">Your commands</span>
-          <span className="text-[11.5px] text-fg-4">run only where the machine approved them</span>
+          <span className="text-[11.5px] text-fg-3">run only where the machine approved them</span>
           {!draft && (
             <Button size="xs" variant="ghost" icon={Plus} className="ml-auto" onClick={() => setDraft({ id: null, name: "", script: "" })}>
               New
@@ -849,14 +848,14 @@ function RunDialog({
           )}
         </div>
         {draft ? (
-          <div className="rounded-lg border border-magenta/30 bg-void/40 p-3">
+          <div className="rounded-lg border border-line-strong bg-well p-3">
             <input
               data-autofocus
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
               placeholder="Name, like “prune docker images”"
               aria-label="Name"
-              className="mb-2 h-8 w-full rounded-md border border-line-2 bg-void/60 px-2.5 text-[13px] text-fg placeholder:text-fg-5 focus:border-magenta/50 focus:outline-none"
+              className="mb-2 h-8 w-full rounded-md border border-line bg-well px-2.5 text-[13px] text-fg placeholder:text-fg-3 focus:border-line-strong focus:outline-none"
             />
             <textarea
               value={draft.script}
@@ -867,9 +866,9 @@ function RunDialog({
               autoCorrect="off"
               placeholder={"docker image prune -f\ndf -h /"}
               aria-label="Script"
-              className="block w-full resize-y rounded-md border border-line-2 bg-void/60 px-2.5 py-2 font-mono text-[12.5px] text-fg placeholder:text-fg-5 focus:border-magenta/50 focus:outline-none"
+              className="block w-full resize-y rounded-md border border-line bg-well px-2.5 py-2 font-mono text-[12.5px] text-fg placeholder:text-fg-3 focus:border-line-strong focus:outline-none"
             />
-            <p className="mt-2 text-[11.5px] leading-relaxed text-fg-4">
+            <p className="mt-2 text-[11.5px] leading-relaxed text-fg-3">
               Runs with bash as the machine&apos;s ssh user. Before it runs anywhere, that machine has to approve it: you&apos;ll get a command to run there. Changing it later needs approving again.
             </p>
             <div className="mt-2.5 flex justify-end gap-2">
@@ -884,7 +883,7 @@ function RunDialog({
         ) : scripts === null ? (
           <div className="skeleton h-9 rounded-lg" />
         ) : scripts.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line-2 px-3 py-2.5 text-[12px] text-fg-4">
+          <p className="rounded-lg border border-dashed border-line px-3 py-2.5 text-[12px] text-fg-3">
             None yet. Save a command once, approve it on the machines that should run it, then run it from here.
           </p>
         ) : (
@@ -897,14 +896,14 @@ function RunDialog({
                   key={s.id}
                   className={clsx(
                     "flex items-center gap-2 rounded-lg border px-3 py-1.5 transition-colors",
-                    on ? "border-magenta/40 bg-magenta/[0.07]" : "border-line-2 bg-void/30 hover:border-line-3",
+                    on ? "border-line-strong bg-well-2" : "border-line bg-well hover:border-line-strong",
                   )}
                 >
                   <button type="button" onClick={() => setPick({ kind: "script", id: s.id })} className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left">
-                    <FileCode2 size={13} className={on ? "text-magenta" : "text-fg-4"} />
+                    <FileCode2 size={13} className={on ? "text-fg-2" : "text-fg-3"} />
                     <span className="truncate text-[13px] font-medium text-fg-2">{s.name}</span>
                     {picked.length > 0 && (
-                      <span className="shrink-0 text-[11.5px] text-fg-4">
+                      <span className="shrink-0 text-[11.5px] text-fg-3">
                         approved on {approvedOn} of {picked.length}
                       </span>
                     )}
@@ -918,19 +917,19 @@ function RunDialog({
         )}
 
         {!draft && check && (
-          <div className="mt-4 rounded-lg border border-line-2 bg-void/60 px-3 py-2 font-mono text-[12px] text-fg-3">
-            <span className="text-magenta">❯</span> {check.cmd}
+          <div className="mt-4 rounded-lg border border-line bg-well px-3 py-2 font-mono text-[12px] text-fg-3">
+            <span className="text-fg-2">❯</span> {check.cmd}
           </div>
         )}
         {!draft && script && (
           <div className="mt-4 space-y-2">
-            <pre className="max-h-48 overflow-auto rounded-lg border border-line-2 bg-void/60 px-3 py-2 font-mono text-[12px] leading-relaxed text-fg-3">{script.script}</pre>
+            <pre className="max-h-48 overflow-auto rounded-lg border border-line bg-well px-3 py-2 font-mono text-[12px] leading-relaxed text-fg-3">{script.script}</pre>
             {picked.map((id) => {
               const n = nodeOf(id);
               if (!n) return null;
               const st = stateOn(id);
               return st === "approved" ? (
-                <div key={id} className="flex items-center gap-2 text-[12px] text-fg-4">
+                <div key={id} className="flex items-center gap-2 text-[12px] text-fg-3">
                   <span className="font-mono text-fg-3">{id}</span>
                   <ApprovalBadge state={st} />
                 </div>

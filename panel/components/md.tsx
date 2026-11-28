@@ -8,7 +8,7 @@ export function Md({ text, className }: { text: string; className?: string }) {
       {parts.map((p, i) => {
         if (p.startsWith("`") && p.endsWith("`"))
           return (
-            <code key={i} className="rounded bg-cyan/[0.08] px-1 py-px font-mono text-[0.88em] whitespace-nowrap text-cyan/90">
+            <code key={i} className="rounded bg-well-2 px-1 py-px font-mono text-[0.88em] whitespace-nowrap text-fg-2">
               {p.slice(1, -1)}
             </code>
           );
@@ -20,7 +20,7 @@ export function Md({ text, className }: { text: string; className?: string }) {
           );
         if (/^https?:\/\//.test(p))
           return (
-            <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="text-blue underline decoration-blue/50 decoration-dotted underline-offset-[3px] hover:decoration-solid">
+            <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="text-accent underline decoration-accent/50 decoration-dotted underline-offset-[3px] hover:decoration-solid">
               {p.replace(/^https?:\/\//, "")}
             </a>
           );

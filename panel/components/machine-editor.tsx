@@ -103,7 +103,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
     <label className={clsx("block min-w-0", className)}>
       <span className="mb-1 block text-[12px] font-medium text-fg-3">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11.5px] leading-relaxed text-fg-4">{hint}</span>}
+      {hint && <span className="mt-1 block text-[11.5px] leading-relaxed text-fg-3">{hint}</span>}
     </label>
   );
 }
@@ -113,10 +113,10 @@ function Section({ title, count, tag, children, action, open, onToggle, id }: { 
     <section id={id} className="border-t border-line pt-3">
       <div className="flex items-center gap-2">
         <button type="button" onClick={onToggle} className="flex min-h-8 flex-1 cursor-pointer items-center gap-1.5 text-left text-[12.5px] font-semibold text-fg-2">
-          <ChevronDown size={14} className={clsx("text-fg-4 transition-transform", !open && "-rotate-90")} />
+          <ChevronDown size={14} className={clsx("text-fg-3 transition-transform", !open && "-rotate-90")} />
           {title}
-          {count ? <span className="rounded-full bg-hl px-1.5 text-[10.5px] text-fg-3 tabular">{count}</span> : null}
-          {tag ? <span className="rounded-full bg-hl px-1.5 text-[10.5px] font-normal text-fg-3">{tag}</span> : null}
+          {count ? <span className="rounded-full bg-well-2 px-1.5 text-[10.5px] text-fg-3 tabular">{count}</span> : null}
+          {tag ? <span className="rounded-full bg-well-2 px-1.5 text-[10.5px] font-normal text-fg-3">{tag}</span> : null}
         </button>
         {open && action}
       </div>
@@ -133,7 +133,7 @@ export function SshKeyHelp({ user, compact }: { user?: string; compact?: boolean
   useEffect(() => {
     api<{ publicKey: string | null; user: string; host: string }>("GET", "/api/panel/ssh-key").then(setKey, () => setKey(null));
   }, []);
-  if (!key) return <Spinner size={13} className="text-fg-4" />;
+  if (!key) return <Spinner size={13} className="text-fg-3" />;
   if (!key.publicKey) {
     return (
       <div className="space-y-2 text-[12px] text-fg-3">
@@ -166,10 +166,10 @@ export function SshKeyHelp({ user, compact }: { user?: string; compact?: boolean
           Run this on the machine{user ? <> as <span className="font-mono text-fg-2">{user}</span></> : null} to let the panel ({key.user}@{key.host}) in:
         </p>
       )}
-      <div className="flex items-start gap-2 rounded-lg border border-line-2 bg-void/50 p-2.5">
+      <div className="flex items-start gap-2 rounded-lg border border-line bg-well p-2.5">
         <code className="min-w-0 flex-1 font-mono text-[11.5px] leading-relaxed break-all text-fg-2">{cmd}</code>
-        <button type="button" onClick={() => copy(cmd)} aria-label="Copy command" className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-hover hover:text-fg pointer-coarse:size-10">
-          {copied === cmd ? <Check size={14} className="text-green" /> : <Copy size={14} />}
+        <button type="button" onClick={() => copy(cmd)} aria-label="Copy command" className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-well hover:text-fg pointer-coarse:size-10">
+          {copied === cmd ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
         </button>
       </div>
     </div>
@@ -309,12 +309,12 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
         open={!!dialog}
         onClose={onClose}
         icon={AlertTriangle}
-        tone="yellow"
+        tone="warn"
         width={600}
         title={title}
         description={
           <>
-            {explainError(added.indexError)}. <span className="font-mono text-[11.5px] text-fg-4">{added.indexError}</span>
+            {explainError(added.indexError)}. <span className="font-mono text-[11.5px] text-fg-3">{added.indexError}</span>
           </>
         }
         footer={
@@ -345,7 +345,7 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
         open={!!dialog}
         onClose={() => setConfirmRemove(false)}
         icon={Trash2}
-        tone="red"
+        tone="bad"
         title={
           <>
             Remove <span className="font-mono">{node.id}</span>?
@@ -375,7 +375,7 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
       open={!!dialog}
       onClose={onClose}
       icon={isAdd ? Server : Pencil}
-      tone="blue"
+      tone="accent"
       width={640}
       title={title}
       description={
@@ -386,11 +386,11 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
       footer={
         <>
           {!isAdd && (
-            <Button variant="ghost" icon={Trash2} className="mr-auto text-red hover:bg-red/10 hover:text-red" onClick={() => setConfirmRemove(true)}>
+            <Button variant="ghost" icon={Trash2} className="mr-auto text-bad hover:bg-bad/10 hover:text-bad" onClick={() => setConfirmRemove(true)}>
               Remove
             </Button>
           )}
-          {error && <span className="mr-auto min-w-0 flex-1 text-[12px] text-red max-sm:basis-full">{error}</span>}
+          {error && <span className="mr-auto min-w-0 flex-1 text-[12px] text-bad max-sm:basis-full">{error}</span>}
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
@@ -440,9 +440,9 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
             <input className={clsx(inputCls, "font-mono")} value={form.port} onChange={(e) => set("port", e.target.value.replace(/\D/g, ""))} placeholder="22" inputMode="numeric" />
           </Field>
         </div>
-        <div className="-mt-1.5 text-[11.5px] leading-relaxed text-fg-4">
+        <div className="-mt-1.5 text-[11.5px] leading-relaxed text-fg-3">
           The panel connects as user@host with its own ssh key; leave the host empty for a machine it can&apos;t reach.{" "}
-          <button type="button" className="cursor-pointer text-blue hover:underline" onClick={() => setOpen((o) => ({ ...o, key: !o.key }))}>
+          <button type="button" className="cursor-pointer text-accent hover:underline" onClick={() => setOpen((o) => ({ ...o, key: !o.key }))}>
             {open.key ? "Hide the panel's key" : "Show the panel's key"}
           </button>
           {open.key && (
@@ -474,20 +474,20 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
           open={open.addresses}
           onToggle={() => setOpen((o) => ({ ...o, addresses: !o.addresses }))}
           action={
-            <Button type="button" size="xs" variant="subtle" icon={Plus} onClick={() => set("addresses", [...form.addresses, { label: "", address: "", notes: "" }])}>
+            <Button type="button" size="xs" variant="secondary" icon={Plus} onClick={() => set("addresses", [...form.addresses, { label: "", address: "", notes: "" }])}>
               Add
             </Button>
           }
         >
-          <p className="mb-2.5 text-[11.5px] text-fg-4">Addresses on the machine&apos;s interfaces are detected. Add others (a DNS name, a forwarded port) or notes on a detected one by entering the same address.</p>
-          {form.addresses.length === 0 && <p className="py-2 text-center text-[12px] text-fg-5">None.</p>}
+          <p className="mb-2.5 text-[11.5px] text-fg-3">Addresses on the machine&apos;s interfaces are detected. Add others (a DNS name, a forwarded port) or notes on a detected one by entering the same address.</p>
+          {form.addresses.length === 0 && <p className="py-2 text-center text-[12px] text-fg-3">None.</p>}
           <div className="space-y-2">
             {form.addresses.map((a, i) => (
-              <div key={i} className="rounded-lg border border-line-2 bg-void/30 p-2">
+              <div key={i} className="rounded-lg border border-line bg-well p-2">
                 <div className="flex gap-2">
                   <input className={clsx(inputCls, "h-8 w-28")} value={a.label} placeholder="Label" aria-label="Label" onChange={(e) => set("addresses", form.addresses.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
                   <input className={clsx(inputCls, "h-8 flex-1 font-mono")} value={a.address} placeholder="Address" aria-label="Address" onChange={(e) => set("addresses", form.addresses.map((x, j) => (j === i ? { ...x, address: e.target.value } : x)))} />
-                  <button type="button" aria-label="Remove address" onClick={() => set("addresses", form.addresses.filter((_, j) => j !== i))} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-fg-4 hover:bg-red/10 hover:text-red pointer-coarse:size-11">
+                  <button type="button" aria-label="Remove address" onClick={() => set("addresses", form.addresses.filter((_, j) => j !== i))} className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-bad/10 hover:text-bad pointer-coarse:size-11">
                     <Trash2 size={14} />
                   </button>
                 </div>
@@ -505,7 +505,7 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
           onToggle={() => setOpen((o) => ({ ...o, update: !o.update }))}
         >
           <div className="mb-1 text-[12px] font-medium text-fg-3">System update</div>
-          <p className="mb-2 text-[11.5px] leading-relaxed text-fg-4">
+          <p className="mb-2 text-[11.5px] leading-relaxed text-fg-3">
             {detectedOs ? (
               <>
                 Detected <span className="text-fg-3">{updateOsInfo(detectedOs)?.label}</span>, so Update runs <span className="font-mono">{updateOsInfo(form.updateOs || detectedOs)?.command}</span>. Pick another OS only if that&apos;s wrong.
@@ -525,7 +525,7 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
                 onClick={() => set("updateOs", o.id)}
                 className={clsx(
                   "min-h-8 cursor-pointer rounded-md border px-2.5 text-[12px] font-medium transition-colors pointer-coarse:min-h-10",
-                  form.updateOs === o.id ? "border-blue/50 bg-blue/[0.12] text-fg" : "border-line-2 bg-void/40 text-fg-3 hover:border-line-3 hover:text-fg-2",
+                  form.updateOs === o.id ? "border-accent/50 bg-accent/[0.12] text-fg" : "border-line bg-well text-fg-3 hover:border-line-strong hover:text-fg-2",
                 )}
               >
                 {o.label}
@@ -533,13 +533,13 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
             ))}
           </div>
           <div className="mb-1 text-[12px] font-medium text-fg-3">Update script</div>
-          <p className="mb-2.5 text-[11.5px] leading-relaxed text-fg-4">
+          <p className="mb-2.5 text-[11.5px] leading-relaxed text-fg-3">
             Your own update steps, like pulling new container images. <span className="text-fg-3">Update</span> runs them in the same terminal tab as the system update, with bash. If one step fails, the next one is skipped. <span className="font-mono">$FLEET_UPDATE_AUTO</span> is 1 when prompts are auto-answered.
             It only runs once the machine has approved it: after saving, the Update dialog shows the command to run on the machine. Every change needs approving again.
           </p>
           <div className="mb-2 flex flex-wrap items-center gap-2 text-[12px] text-fg-3">
             Run it
-            <div className="inline-flex h-8 rounded-md border border-line-2 bg-void/40 p-0.5 pointer-coarse:h-10" role="radiogroup" aria-label="When the update script runs">
+            <div className="inline-flex h-8 rounded-md border border-line bg-well p-0.5 pointer-coarse:h-10" role="radiogroup" aria-label="When the update script runs">
               {(["before", "after"] as const).map((w) => (
                 <button
                   key={w}
@@ -549,7 +549,7 @@ export function MachineDialog({ dialog, onClose }: { dialog: MachineDialogState;
                   onClick={() => set("updateScriptWhen", w)}
                   className={clsx(
                     "cursor-pointer rounded-[5px] px-2.5 text-[12px] font-medium transition-colors",
-                    form.updateScriptWhen === w ? "bg-hl text-fg" : "text-fg-4 hover:text-fg-2",
+                    form.updateScriptWhen === w ? "bg-well-2 text-fg" : "text-fg-3 hover:text-fg-2",
                   )}
                 >
                   {w === "before" ? "Before" : "After"}

@@ -14,8 +14,8 @@ export function useApproval(node: FleetNode | undefined, hash: string | null | u
 }
 
 export function ApprovalBadge({ state }: { state: ApprovalState }) {
-  if (state === "approved") return <Badge tone="green" icon={ShieldCheck}>approved</Badge>;
-  if (state === "pending") return <Badge tone="yellow" icon={ShieldAlert}>needs approval</Badge>;
+  if (state === "approved") return <Badge tone="ok" icon={ShieldCheck}>approved</Badge>;
+  if (state === "pending") return <Badge tone="warn" icon={ShieldAlert}>needs approval</Badge>;
   return <Badge tone="neutral" icon={HelpCircle}>approval unknown</Badge>;
 }
 
@@ -28,8 +28,8 @@ export function ApprovalNote({ node, hash, what, compact }: { node: FleetNode; h
   const { copied, copy } = useCopy();
   if (state === "approved") {
     return (
-      <div className="flex items-center gap-2 text-[12px] text-fg-4">
-        <ShieldCheck size={13} className="shrink-0 text-green" />
+      <div className="flex items-center gap-2 text-[12px] text-fg-3">
+        <ShieldCheck size={13} className="shrink-0 text-ok" />
         <span>
           Approved on <span className="font-mono text-fg-3">{node.id}</span>. Changing it needs a new approval there.
         </span>
@@ -40,9 +40,9 @@ export function ApprovalNote({ node, hash, what, compact }: { node: FleetNode; h
   const agent = !node.local && node.agent.installed;
   const where = node.local ? "on this machine, the one running the panel" : node.sshCommand ? <>at the machine, or over your own ssh (<span className="font-mono">{node.sshCommand}</span>)</> : "at the machine";
   return (
-    <div className={clsx("rounded-lg border px-3 py-2.5", state === "pending" ? "border-yellow/30 bg-yellow/[0.06]" : "border-line-2 bg-void/40")}>
+    <div className={clsx("rounded-lg border px-3 py-2.5", state === "pending" ? "border-warn/30 bg-warn/[0.06]" : "border-line bg-well")}>
       <div className="flex items-start gap-2 text-[12.5px] leading-relaxed text-fg-2">
-        {state === "pending" ? <ShieldAlert size={14} className="mt-0.5 shrink-0 text-yellow" /> : <HelpCircle size={14} className="mt-0.5 shrink-0 text-fg-4" />}
+        {state === "pending" ? <ShieldAlert size={14} className="mt-0.5 shrink-0 text-warn" /> : <HelpCircle size={14} className="mt-0.5 shrink-0 text-fg-3" />}
         <div className="min-w-0">
           {state === "pending" ? (
             <>
@@ -56,20 +56,20 @@ export function ApprovalNote({ node, hash, what, compact }: { node: FleetNode; h
           {!compact && <> The panel can&apos;t approve scripts: run this {where} yourself.</>}
         </div>
       </div>
-      <div className="mt-2 flex items-center gap-1 rounded-md border border-line-2 bg-void/60 py-1 pr-1 pl-2.5">
+      <div className="mt-2 flex items-center gap-1 rounded-md border border-line bg-well py-1 pr-1 pl-2.5">
         <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[11.5px] whitespace-nowrap text-fg-2 select-all">{cmd}</code>
         <button
           type="button"
           onClick={() => copy(cmd)}
-          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded text-fg-4 hover:bg-hl hover:text-fg"
+          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded text-fg-3 hover:bg-well-2 hover:text-fg"
           aria-label="Copy the approve command"
           title="Copy"
         >
-          {copied === cmd ? <Check size={13} className="text-green" /> : <Copy size={13} />}
+          {copied === cmd ? <Check size={13} className="text-ok" /> : <Copy size={13} />}
         </button>
       </div>
       {!compact && (
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-fg-4">
+        <p className="mt-1.5 text-[11.5px] leading-relaxed text-fg-3">
           {agent
             ? "fleet-agent fetches the script from the panel, checks it matches, shows it to you and asks before approving."
             : "This records the script's fingerprint as shown here: read the script above before you run it."}

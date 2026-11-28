@@ -111,11 +111,11 @@ export function SettingsView() {
   return (
     <>
       {restartNeeded && (
-        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-yellow/25 bg-yellow/[0.06] px-4 py-3 text-[12.5px] text-fg-2">
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-warn/25 bg-warn/[0.06] px-4 py-3 text-[12.5px] text-fg-2">
           <span className="flex-1">Network changes apply after a restart.</span>
           <Button
             size="sm"
-            variant="warning"
+            variant="danger"
             icon={RotateCcw}
             onClick={async () => {
               try {
@@ -173,12 +173,12 @@ function SettingRow({ s, value, onSave }: { s: Setting; value: unknown; onSave: 
       <div className="min-w-0 flex-1 basis-56">
         <div className="text-[13px] text-fg">
           {s.label}
-          {s.restart && <span className="ml-2 text-[11px] text-fg-5">restart</span>}
+          {s.restart && <span className="ml-2 text-[11px] text-fg-3">restart</span>}
         </div>
-        {s.hint && <div className="mt-0.5 text-[11.5px] text-fg-4">{s.hint}</div>}
+        {s.hint && <div className="mt-0.5 text-[11.5px] text-fg-3">{s.hint}</div>}
       </div>
       {!loaded ? (
-        <Spinner className="text-fg-5" />
+        <Spinner className="text-fg-3" />
       ) : s.kind === "bool" ? (
         <Toggle label={s.label} checked={value === true} disabled={busy} onChange={(v) => save(v)} />
       ) : s.kind === "choice" ? (
@@ -292,7 +292,7 @@ function YamlEditor({ onSaved }: { onSaved: () => void }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             spellCheck={false}
-            className={clsx(textareaCls, "card h-[60vh] rounded-xl bg-void/70 text-[12px]")}
+            className={clsx(textareaCls, "card h-[60vh] rounded-xl bg-well text-[12px]")}
             onKeyDown={(e) => {
               if ((e.ctrlKey || e.metaKey) && e.key === "s") {
                 e.preventDefault();

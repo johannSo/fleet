@@ -89,10 +89,10 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose: () =>
   );
 
   return (
-    <Modal open={open} onClose={onClose} icon={UserRound} tone="blue" width={520} title="Account" description="The one account that signs in to this panel from other devices.">
+    <Modal open={open} onClose={onClose} icon={UserRound} tone="accent" width={520} title="Account" description="The one account that signs in to this panel from other devices.">
       {!me ? (
         <div className="grid h-40 place-items-center">
-          <Spinner className="text-fg-4" size={18} />
+          <Spinner className="text-fg-3" size={18} />
         </div>
       ) : !me.account ? (
         <div className="space-y-3 text-[13px] leading-relaxed text-fg-3">
@@ -103,15 +103,15 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose: () =>
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-line-2 bg-void/30 px-4 py-3">
-            <UserRound size={16} className="text-fg-4" />
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-well px-4 py-3">
+            <UserRound size={16} className="text-fg-3" />
             <span className="font-mono text-[14px] text-fg">{me.username}</span>
             {me.totp ? (
-              <Badge tone="green" icon={ShieldCheck}>
+              <Badge tone="ok" icon={ShieldCheck}>
                 two-factor on
               </Badge>
             ) : (
-              <Badge tone="yellow" icon={ShieldOff}>
+              <Badge tone="warn" icon={ShieldOff}>
                 two-factor off
               </Badge>
             )}
@@ -139,8 +139,8 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose: () =>
               {currentField}
               <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} placeholder="New password (at least 10 characters)" aria-label="New password" className={fieldClass} {...(local ? { "data-autofocus": true } : {})} />
               <input type="password" autoComplete="new-password" value={next2} onChange={(e) => setNext2(e.target.value)} placeholder="New password again" aria-label="New password again" className={fieldClass} />
-              <p className="text-[12px] text-fg-4">Every other signed-in device gets signed out.</p>
-              {error && <p className="text-[13px] text-red">{error}</p>}
+              <p className="text-[12px] text-fg-3">Every other signed-in device gets signed out.</p>
+              {error && <p className="text-[13px] text-bad">{error}</p>}
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="secondary" onClick={() => show(null)}>
                   Cancel
@@ -171,7 +171,7 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose: () =>
               {!local && (
                 <input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(sixDigits(e.target.value))} placeholder="6-digit code from the app" aria-label="Code from the app" className={`${fieldClass} font-mono tracking-[0.3em] placeholder:font-sans placeholder:tracking-normal`} />
               )}
-              {error && <p className="text-[13px] text-red">{error}</p>}
+              {error && <p className="text-[13px] text-bad">{error}</p>}
               <div className="flex justify-end gap-2">
                 <Button type="button" variant="secondary" onClick={() => show(null)}>
                   Cancel
@@ -183,7 +183,7 @@ export function AccountDialog({ open, onClose }: { open: boolean; onClose: () =>
             </form>
           )}
 
-          <p className="text-[11.5px] leading-relaxed text-fg-4">
+          <p className="text-[11.5px] leading-relaxed text-fg-3">
             Locked out? On the panel&apos;s own machine, <span className="font-mono">http://localhost</span> never asks to sign in, so you can change the password or turn off two-factor there.
           </p>
         </div>

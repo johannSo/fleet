@@ -12,7 +12,7 @@ import { useActions } from "./actions";
 import { useFleet } from "./fleet-provider";
 import { NodeIcon, kindLabel } from "./node-icon";
 import { NodeMenu, wakeMachine } from "./overview";
-import { ACCENT, Button, Empty, StatusDot, Tooltip } from "./ui";
+import { Button, Empty, StatusDot, Tooltip } from "./ui";
 
 /* ---------------- map or list, remembered per browser ---------------- */
 
@@ -65,15 +65,15 @@ export function NetworkView() {
     <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-8 sm:px-6 sm:py-7 lg:px-8">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4 max-sm:mb-4">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-tight text-fg max-sm:hidden sm:text-[22px]">Network</h1>
-          <p className="mt-1 text-[13px] text-fg-4 max-sm:mt-0">
+          <h1 className="text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] text-fg max-sm:hidden">Network</h1>
+          <p className="mt-1 text-[13px] text-fg-3 max-sm:mt-0">
             {fleet.loaded ? (
               <>
                 {map.subnets.length} network{map.subnets.length === 1 ? "" : "s"}
-                <span className="text-fg-5"> · </span>
+                <span className="text-fg-3"> · </span>
                 {placed.length} machine{placed.length === 1 ? "" : "s"}
-                <span className="text-fg-5"> · </span>
-                <span className={online === placed.length && online > 0 ? "text-green" : "text-fg-3"}>{online} online</span>
+                <span className="text-fg-3"> · </span>
+                <span className={online === placed.length && online > 0 ? "text-ok" : "text-fg-3"}>{online} online</span>
               </>
             ) : (
               "Connecting to your machines…"
@@ -93,7 +93,7 @@ export function NetworkView() {
             hint={
               <>
                 Add a machine and its networks show up here once it&apos;s indexed.{" "}
-                <button onClick={actions.addMachine} className="cursor-pointer text-blue hover:underline">
+                <button onClick={actions.addMachine} className="cursor-pointer text-accent hover:underline">
                   Add machine
                 </button>
               </>
@@ -125,7 +125,7 @@ export function NetworkView() {
       )}
 
       {fleet.loaded && map.unplaced.length > 0 && map.subnets.length > 0 && (
-        <p className="mt-6 text-[12px] leading-relaxed text-fg-4">
+        <p className="mt-6 text-[12px] leading-relaxed text-fg-3">
           {map.unplaced.map((id, i) => (
             <span key={id}>
               {i > 0 && ", "}
@@ -148,7 +148,7 @@ function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => voi
     { v: "list", label: "List", icon: List },
   ];
   return (
-    <div role="radiogroup" aria-label="View" className="flex rounded-lg border border-line-2 bg-panel/80 p-0.5 max-md:hidden">
+    <div role="radiogroup" aria-label="View" className="flex rounded-full bg-well-2 p-[3px] max-md:hidden">
       {opts.map((o) => (
         <button
           key={o.v}
@@ -156,8 +156,8 @@ function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => voi
           aria-checked={view === o.v}
           onClick={() => onChange(o.v)}
           className={clsx(
-            "flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-3 text-[12.5px] font-medium transition-colors",
-            view === o.v ? "bg-hl text-fg" : "text-fg-4 hover:text-fg-2",
+            "flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+            view === o.v ? "bg-paper text-fg shadow-[0_0_0_1px_var(--color-line),0_1px_2px_var(--color-bevel-shade)]" : "text-fg-3 hover:text-fg",
           )}
         >
           <o.icon size={13} />
@@ -219,7 +219,7 @@ function SubnetName({ subnet, variant }: { subnet: Subnet; variant: "card" | "se
           if (e.key === "Escape") setEditing(false);
         }}
         className={clsx(
-          "relative z-10 h-6 rounded-md border border-blue/50 bg-void px-1.5 text-fg outline-none",
+          "relative z-10 h-6 rounded-md border border-accent/50 bg-well px-1.5 text-fg outline-none",
           variant === "card" ? "w-full text-[12px]" : "w-44 text-[12px]",
         )}
       />
@@ -231,7 +231,7 @@ function SubnetName({ subnet, variant }: { subnet: Subnet; variant: "card" | "se
       <button
         onClick={start}
         className={clsx(
-          "relative z-10 inline-flex cursor-pointer items-center gap-1 rounded text-fg-5 hover:text-fg-3",
+          "relative z-10 inline-flex cursor-pointer items-center gap-1 rounded text-fg-3 hover:text-fg-3",
           variant === "card" ? "text-[12px] italic" : "text-[11.5px]",
         )}
       >
@@ -251,7 +251,7 @@ function SubnetName({ subnet, variant }: { subnet: Subnet; variant: "card" | "se
       )}
     >
       <span className="truncate">{subnet.name}</span>
-      <Pencil size={11} className="shrink-0 text-fg-5 opacity-60 transition-opacity group-hover/name:opacity-100" />
+      <Pencil size={11} className="shrink-0 text-fg-3 opacity-60 transition-opacity group-hover/name:opacity-100" />
     </button>
   );
 }
@@ -290,7 +290,7 @@ function GuestTag({ virt, node }: { virt: string | null; node?: FleetNode }) {
   if (!g) return null;
   return (
     <Tooltip content={g === "VM" ? `Virtual machine (${virt})` : `Container (${virt})`}>
-      <span className="relative z-10 rounded bg-magenta/12 px-1 text-[10px] leading-4 font-semibold text-magenta">{g}</span>
+      <span className="relative z-10 rounded bg-well-2 px-1 text-[10px] leading-4 font-semibold text-fg-2">{g}</span>
     </Tooltip>
   );
 }
@@ -303,7 +303,7 @@ function LinkChip({ m }: { m: NetMember }) {
       <span
         className={clsx(
           "relative z-10 min-w-10 rounded-md border px-1.5 text-center font-mono text-[10.5px] leading-[18px]",
-          (m.speed ?? 0) > 1000 && m.nic === "ethernet" && !m.virt ? "border-cyan/25 text-cyan" : "border-line-2 text-fg-3",
+          (m.speed ?? 0) > 1000 && m.nic === "ethernet" && !m.virt ? "border-line-strong text-fg-2" : "border-line text-fg-3",
         )}
       >
         {label}
@@ -373,18 +373,18 @@ function NetworkMapView({ subnets, routers }: { subnets: Subnet[]; routers: Rout
       <div ref={ref} className="relative mx-auto w-max min-w-full px-6 pt-6 pb-6">
         <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
           {paths.map((p, i) => (
-            <path key={i} d={p.d} fill="none" stroke="var(--color-line-3)" strokeWidth={1.5} strokeDasharray={p.dashed ? "5 5" : undefined} />
+            <path key={i} d={p.d} fill="none" stroke="var(--color-line-strong)" strokeWidth={1.5} strokeDasharray={p.dashed ? "5 5" : undefined} />
           ))}
         </svg>
 
-        <div className="absolute top-4 right-5 flex items-center gap-4 text-[11px] text-fg-4">
+        <div className="absolute top-4 right-5 flex items-center gap-4 text-[11px] text-fg-3">
           <span className="flex items-center gap-1.5">
-            <span className="w-5 border-t-[1.5px] border-line-3" />
+            <span className="w-5 border-t-[1.5px] border-line-strong" />
             same network
           </span>
           {pub.length > 0 && (
             <span className="flex items-center gap-1.5">
-              <span className="w-5 border-t-[1.5px] border-dashed border-line-3" />
+              <span className="w-5 border-t-[1.5px] border-dashed border-line-strong" />
               over the internet
             </span>
           )}
@@ -392,7 +392,7 @@ function NetworkMapView({ subnets, routers }: { subnets: Subnet[]; routers: Rout
 
         {(hasRouters || pub.length > 0) && (
           <div className="flex justify-center">
-            <div data-wire="internet" className="relative flex h-9 items-center gap-2 rounded-full border border-dashed border-line-3 bg-bg px-4 text-[12.5px] font-medium text-fg-2">
+            <div data-wire="internet" className="relative flex h-9 items-center gap-2 rounded-full border border-dashed border-line-strong bg-paper px-4 text-[12.5px] font-medium text-fg-2">
               <Globe size={14} className="text-fg-3" />
               Internet
             </div>
@@ -438,7 +438,7 @@ function NetworkMapView({ subnets, routers }: { subnets: Subnet[]; routers: Rout
 function RouterCard({ router }: { router: Router }) {
   return (
     <div data-wire={`router:${router.key}`} className="card relative flex h-[60px] min-w-[240px] items-center gap-3 rounded-xl px-3.5">
-      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-hl/60 text-fg-3 ring-1 ring-line-3 ring-inset">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-well text-fg-3 ring-1 ring-line-strong ring-inset">
         <RouterIcon size={17} strokeWidth={1.8} />
       </span>
       <div className="min-w-0">
@@ -450,7 +450,7 @@ function RouterCard({ router }: { router: Router }) {
             </Link>
           )}
         </div>
-        <div className="truncate font-mono text-[11.5px] text-fg-4 tabular">{router.ips.join(" · ")}</div>
+        <div className="truncate font-mono text-[11.5px] text-fg-3 tabular">{router.ips.join(" · ")}</div>
       </div>
     </div>
   );
@@ -468,7 +468,7 @@ function SubnetCard({ subnet }: { subnet: Subnet }) {
             <SubnetName subnet={subnet} variant="card" />
           </div>
         </div>
-        <span className="shrink-0 pt-0.5 text-[11.5px] text-fg-4 tabular">
+        <span className="shrink-0 pt-0.5 text-[11.5px] text-fg-3 tabular">
           {subnet.members.length} · {online} online
         </span>
       </header>
@@ -486,22 +486,21 @@ function MapRow({ m }: { m: NetMember }) {
   const node = fleet.nodes.find((n) => n.id === m.id);
   const st = fleet.displayStatus(m.id);
   const down = isDown(st);
-  const a = ACCENT[fleet.accent(m.id)] ?? ACCENT.blue;
   const { busy, retry, wake } = useRecover(node);
 
   return (
-    <div className="group relative flex h-10 items-center gap-2.5 px-3.5 transition-colors hover:bg-hover/70">
+    <div className="group relative flex h-10 items-center gap-2.5 px-3.5 transition-colors hover:bg-well">
       <Link href={`/nodes/${m.id}`} className="absolute inset-0" aria-label={`Open ${m.id}`} />
       <StatusDot status={st} size={7} />
-      <span className={clsx("truncate font-mono text-[12.5px] font-semibold", down ? "text-fg-3" : a.text)}>{m.id}</span>
+      <span className={clsx("truncate font-mono text-[12.5px] font-semibold", down ? "text-fg-3" : "text-fg")}>{m.id}</span>
       <GuestTag virt={m.virt} node={node} />
-      <span className={clsx("ml-auto font-mono text-[11.5px] tabular", down ? "text-fg-5" : "text-fg-4")}>{m.addr}</span>
+      <span className={clsx("ml-auto font-mono text-[11.5px] tabular", down ? "text-fg-3" : "text-fg-3")}>{m.addr}</span>
       {down ? (
         node?.mac ? (
           <button
             onClick={wake}
             disabled={busy === "wake"}
-            className="relative z-10 inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-yellow/25 px-1.5 text-[11.5px] font-medium text-yellow hover:bg-yellow/10 disabled:opacity-50"
+            className="relative z-10 inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-warn/25 px-1.5 text-[11.5px] font-medium text-warn hover:bg-warn/10 disabled:opacity-50"
           >
             <Zap size={11} />
             Wake
@@ -510,7 +509,7 @@ function MapRow({ m }: { m: NetMember }) {
           <button
             onClick={retry}
             disabled={busy === "retry"}
-            className="relative z-10 inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-line-2 px-1.5 text-[11.5px] font-medium text-fg-3 hover:bg-hover hover:text-fg disabled:opacity-50"
+            className="relative z-10 inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-line px-1.5 text-[11.5px] font-medium text-fg-3 hover:bg-well hover:text-fg disabled:opacity-50"
           >
             <RefreshCw size={11} className={busy === "retry" ? "animate-spin" : undefined} />
             Retry
@@ -535,12 +534,12 @@ function MapRow({ m }: { m: NetMember }) {
 function OverlayStrip({ subnet }: { subnet: Subnet }) {
   const fleet = useFleet();
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-dashed border-line-3 bg-panel/50 px-4 py-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-dashed border-line-strong bg-paper px-4 py-3">
       <div className="w-[200px] shrink-0">
         <div className="flex min-w-0 [&_button]:text-[13px] [&_button]:font-medium [&_button]:text-fg">
           <SubnetName subnet={subnet} variant="card" />
         </div>
-        <div className="font-mono text-[11.5px] text-fg-4">{subnet.cidr} · overlay</div>
+        <div className="font-mono text-[11.5px] text-fg-3">{subnet.cidr} · overlay</div>
       </div>
       <div className="flex flex-wrap gap-2">
         {subnet.members.map((m) => {
@@ -550,8 +549,8 @@ function OverlayStrip({ subnet }: { subnet: Subnet }) {
               <Link
                 href={`/nodes/${m.id}`}
                 className={clsx(
-                  "inline-flex h-7 items-center gap-1.5 rounded-full border border-line-2 bg-panel px-2.5 font-mono text-[12px] hover:border-line-3",
-                  isDown(st) ? "text-fg-4" : "text-fg-2",
+                  "inline-flex h-7 items-center gap-1.5 rounded-full border border-line bg-paper px-2.5 font-mono text-[12px] hover:border-line-strong",
+                  isDown(st) ? "text-fg-3" : "text-fg-2",
                 )}
               >
                 <StatusDot status={st} size={6} />
@@ -576,12 +575,12 @@ function NetworkList({ subnets }: { subnets: Subnet[] }) {
             <span className="font-mono text-[12.5px] font-medium text-fg-2 tabular">{s.cidr}</span>
             <SubnetName subnet={s} variant="section" />
             {s.gateway && (
-              <span className="truncate text-[12px] text-fg-4 max-sm:hidden">
-                <span className="text-fg-5">· </span>gateway <span className="font-mono">{s.gateway}</span>
+              <span className="truncate text-[12px] text-fg-3 max-sm:hidden">
+                <span className="text-fg-3">· </span>gateway <span className="font-mono">{s.gateway}</span>
               </span>
             )}
-            {s.kind === "overlay" && <span className="text-[12px] text-fg-4 max-sm:hidden">· overlay</span>}
-            <span className="ml-auto rounded-full bg-hl px-1.5 text-[10.5px] font-semibold text-fg-3 tabular sm:ml-0">{s.members.length}</span>
+            {s.kind === "overlay" && <span className="text-[12px] text-fg-3 max-sm:hidden">· overlay</span>}
+            <span className="ml-auto rounded-full bg-well-2 px-1.5 text-[10.5px] font-semibold text-fg-3 tabular sm:ml-0">{s.members.length}</span>
           </div>
           <div className="card divide-y divide-line overflow-hidden rounded-xl">
             {s.members.map((m) => (
@@ -600,45 +599,43 @@ function ListRow({ m }: { m: NetMember }) {
   const s = fleet.states[m.id];
   const st = fleet.displayStatus(m.id);
   const down = isDown(st);
-  const accent = fleet.accent(m.id);
-  const a = ACCENT[accent] ?? ACCENT.blue;
   const { busy, retry, wake } = useRecover(node);
   if (!node) return null;
 
   return (
-    <div className="group relative flex items-center gap-x-4 px-4 py-2.5 transition-colors hover:bg-hl/20 max-sm:gap-x-3 max-sm:px-3">
+    <div className="group relative flex items-center gap-x-4 px-4 py-2.5 transition-colors hover:bg-well max-sm:gap-x-3 max-sm:px-3">
       <Link href={`/nodes/${m.id}`} className="absolute inset-0" aria-label={`Open ${m.id}`} />
-      <NodeIcon kind={node.kind} accent={accent} size={34} dim={down} />
+      <NodeIcon kind={node.kind} size={34} dim={down} />
       <div className="min-w-0 flex-1 sm:w-[190px] sm:flex-none">
         <div className="flex items-center gap-1.5">
-          <span className={clsx("truncate font-mono text-[14px] font-semibold", down ? "text-fg-3" : a.text)}>{m.id}</span>
+          <span className={clsx("truncate font-mono text-[14px] font-semibold", down ? "text-fg-3" : "text-fg")}>{m.id}</span>
           <GuestTag virt={m.virt} node={node} />
         </div>
-        <div className="truncate text-[11.5px] text-fg-4 max-sm:hidden">
+        <div className="truncate text-[11.5px] text-fg-3 max-sm:hidden">
           {kindLabel(node.kind)}
-          {node.local && <span className="text-cyan"> · this machine</span>}
+          {node.local && <span className="text-fg-2"> · this machine</span>}
         </div>
-        <div className="truncate font-mono text-[12px] text-fg-4 sm:hidden">{m.addr}</div>
+        <div className="truncate font-mono text-[12px] text-fg-3 sm:hidden">{m.addr}</div>
       </div>
-      <span className={clsx("w-[120px] shrink-0 font-mono text-[12.5px] tabular max-sm:hidden", down ? "text-fg-4" : "text-fg-2")}>{m.addr}</span>
-      <span className="w-[130px] shrink-0 truncate text-[12px] text-fg-4 max-lg:hidden">
+      <span className={clsx("w-[120px] shrink-0 font-mono text-[12.5px] tabular max-sm:hidden", down ? "text-fg-3" : "text-fg-2")}>{m.addr}</span>
+      <span className="w-[130px] shrink-0 truncate text-[12px] text-fg-3 max-lg:hidden">
         <span className="font-mono">{m.iface}</span>
         {linkLabel(m) && (
           <>
-            <span className="text-fg-5"> · </span>
-            <span className={(m.speed ?? 0) > 1000 && m.nic === "ethernet" && !m.virt ? "text-cyan" : undefined}>{linkLabel(m)}</span>
+            <span className="text-fg-3"> · </span>
+            <span className={(m.speed ?? 0) > 1000 && m.nic === "ethernet" && !m.virt ? "text-fg-2" : undefined}>{linkLabel(m)}</span>
           </>
         )}
       </span>
       <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[12px] max-sm:hidden">
         <StatusDot status={st} size={6} />
         {down ? (
-          <span className="truncate text-red">
+          <span className="truncate text-bad">
             {st === "powered-off" ? "Powered off" : "Unreachable"}
-            {s?.lastSeen && <span className="text-fg-4"> · last seen {ago(s.lastSeen)}</span>}
+            {s?.lastSeen && <span className="text-fg-3"> · last seen {ago(s.lastSeen)}</span>}
           </span>
         ) : (
-          <span className="truncate text-fg-4">
+          <span className="truncate text-fg-3">
             {st === "online" ? "Online" : st === "unknown" ? "Checking" : st.replace("-", " ")}
             {st === "online" && (s?.via === "local" ? " · local" : s?.latencyMs != null ? ` · ${s.latencyMs}ms` : "")}
           </span>

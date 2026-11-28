@@ -16,7 +16,7 @@ export async function authPost<T = { ok: true }>(path: string, body: unknown = {
 export const sixDigits = (v: string) => v.replace(/\D/g, "").slice(0, 6);
 
 export const fieldClass =
-  "h-11 w-full rounded-xl border border-line-2 bg-void/70 px-3.5 text-[15px] text-fg placeholder:text-fg-5 transition-colors focus:border-blue/60 focus:outline-none";
+  "h-11 w-full rounded-[13px] border border-line-strong bg-paper px-3.5 text-[15px] text-fg placeholder:text-fg-3 transition-colors focus:border-accent focus:outline-none";
 
 /**
  * Turns on two-factor sign-in: shows a QR code for an authenticator app
@@ -54,7 +54,7 @@ export function TotpEnroll({ password, askPassword, onDone, onCancel, cancelLabe
   };
 
   if (!setup) {
-    return <div className="grid h-48 place-items-center">{error ? <p className="text-[13px] text-red">{error}</p> : <Spinner className="text-fg-4" size={18} />}</div>;
+    return <div className="grid h-48 place-items-center">{error ? <p className="text-[13px] text-bad">{error}</p> : <Spinner className="text-fg-3" size={18} />}</div>;
   }
   const grouped = setup.secret.match(/.{1,4}/g)!.join(" ");
   return (
@@ -71,11 +71,11 @@ export function TotpEnroll({ password, askPassword, onDone, onCancel, cancelLabe
           <button
             type="button"
             onClick={() => copy(setup.secret)}
-            className="mt-2 flex max-w-full cursor-pointer items-center gap-2 rounded-md bg-void/60 px-2.5 py-1.5 text-left font-mono text-[12px] break-all text-fg-2 ring-1 ring-line-2 hover:ring-line-3"
+            className="mt-2 flex max-w-full cursor-pointer items-center gap-2 rounded-md bg-well px-2.5 py-1.5 text-left font-mono text-[12px] break-all text-fg-2 ring-1 ring-line hover:ring-line-strong"
             title="Copy the key"
           >
             {grouped}
-            {copied === setup.secret ? <Check size={13} className="shrink-0 text-green" /> : <Copy size={13} className="shrink-0 text-fg-4" />}
+            {copied === setup.secret ? <Check size={13} className="shrink-0 text-ok" /> : <Copy size={13} className="shrink-0 text-fg-3" />}
           </button>
         </div>
       </div>
@@ -92,7 +92,7 @@ export function TotpEnroll({ password, askPassword, onDone, onCancel, cancelLabe
         aria-label="Code from the app"
         className={`${fieldClass} font-mono tracking-[0.3em] placeholder:font-sans placeholder:tracking-normal`}
       />
-      {error && <p className="text-[13px] leading-snug text-red">{error}</p>}
+      {error && <p className="text-[13px] leading-snug text-bad">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onCancel}>
           {cancelLabel}

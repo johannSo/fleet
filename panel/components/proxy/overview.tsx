@@ -20,7 +20,7 @@ export function ProxyOverview() {
   const usage = useProxyData(() => proxyApi.get<UsageReport>("/usage", { range: "24h", source: "proxy" }), []);
   const creds = useProxyData(() => mgmt.get<{ files: Credential[] }>("/credentials").then((r) => r.files ?? []), [], 20_000);
   const keys = useProxyData(loadKeys, []);
-  const attention = (creds.data ?? []).filter((c) => !c.disabled && credentialHealth(c).tone !== "green");
+  const attention = (creds.data ?? []).filter((c) => !c.disabled && credentialHealth(c).tone !== "ok");
   const r = usage.data;
 
   return (
@@ -31,7 +31,7 @@ export function ProxyOverview() {
         <div className="card rounded-xl p-4">
           <div className="mb-3 flex items-center justify-between text-[12.5px]">
             <span className="font-medium text-fg-2">Requests, last 24 hours</span>
-            <Link href="/proxy/usage" className="text-fg-4 hover:text-fg-2">
+            <Link href="/proxy/usage" className="text-fg-3 hover:text-fg-2">
               Usage ›
             </Link>
           </div>
@@ -41,8 +41,8 @@ export function ProxyOverview() {
               bucket={r.bucket}
               data={r.series.map((b) => ({ t: b.t, ok: b.requests - b.errors, failed: b.errors }))}
               series={[
-                { key: "ok", label: "Succeeded", color: "#7aa2f7" },
-                { key: "failed", label: "Failed", color: "#f7768e" },
+                { key: "ok", label: "Succeeded", color: "var(--color-accent)" },
+                { key: "failed", label: "Failed", color: "var(--color-bad)" },
               ]}
             />
           ) : (
@@ -104,15 +104,15 @@ function ServiceCard() {
       <dl className="grid grid-cols-[90px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[12.5px]">
         {rows.map(([k, v]) => (
           <div key={k} className="contents">
-            <dt className="text-fg-4">{k}</dt>
+            <dt className="text-fg-3">{k}</dt>
             <dd className="text-fg-2">{v}</dd>
           </div>
         ))}
       </dl>
-      {status?.error && !status.reachable && <p className="mt-3 text-[12px] break-words text-yellow">{status.error}</p>}
+      {status?.error && !status.reachable && <p className="mt-3 text-[12px] break-words text-warn">{status.error}</p>}
       {update && (
-        <div className="mt-3 flex items-start gap-2 rounded-lg border border-blue/25 bg-blue/[0.06] px-3 py-2 text-[12px] text-fg-3">
-          <ArrowUpCircle size={14} className="mt-0.5 shrink-0 text-blue" />
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-accent/25 bg-accent/[0.06] px-3 py-2 text-[12px] text-fg-3">
+          <ArrowUpCircle size={14} className="mt-0.5 shrink-0 text-accent" />
           <span>
             <span className="font-medium text-fg-2">{update}</span> is out. Update with{" "}
             <span className="font-mono text-fg-2">git submodule update --remote proxy/cliproxyapi && ./proxy/install.sh</span>
@@ -141,12 +141,12 @@ function ServiceCard() {
       <Modal
         open={stopping}
         onClose={() => setStopping(false)}
-        tone="yellow"
+        tone="warn"
         title="Stop the proxy?"
         description="Every client using it gets connection errors until you start it again. It starts again on its own at the next login."
         footer={
           <HoldButton
-            tone="yellow"
+            tone="warn"
             onConfirm={() => {
               setStopping(false);
               void act("stop");
@@ -157,7 +157,7 @@ function ServiceCard() {
         }
       />
       <Modal open={journal != null} onClose={() => setJournal(null)} width={860} title="fleet-proxy.service" description="systemd journal: startup errors land here.">
-        <pre className="mb-3 max-h-[60vh] overflow-auto rounded-lg border border-line-2 bg-void/70 p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-fg-3">{journal}</pre>
+        <pre className="mb-3 max-h-[60vh] overflow-auto rounded-lg border border-line bg-well p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-fg-3">{journal}</pre>
       </Modal>
     </div>
   );
@@ -172,7 +172,7 @@ function AccountsSummary({ creds, attention }: { creds: Credential[] | null; att
       const p = (c.provider || c.type || "unknown").toLowerCase();
       const x = m.get(p) ?? { total: 0, ok: 0 };
       x.total++;
-      if (!c.disabled && credentialHealth(c).tone === "green") x.ok++;
+      if (!c.disabled && credentialHealth(c).tone === "ok") x.ok++;
       m.set(p, x);
     }
     return [...m.entries()];
@@ -182,7 +182,7 @@ function AccountsSummary({ creds, attention }: { creds: Credential[] | null; att
     <div className="card rounded-xl p-4">
       <div className="mb-3 flex items-center justify-between text-[12.5px]">
         <span className="font-medium text-fg-2">Accounts</span>
-        <Link href="/proxy/accounts" className="text-fg-4 hover:text-fg-2">
+        <Link href="/proxy/accounts" className="text-fg-3 hover:text-fg-2">
           Manage ›
         </Link>
       </div>
@@ -201,11 +201,11 @@ function AccountsSummary({ creds, attention }: { creds: Credential[] | null; att
         <>
           <div className="flex flex-wrap gap-2">
             {byProvider.map(([p, x]) => (
-              <div key={p} className="flex items-center gap-2 rounded-lg border border-line-2 bg-raised/40 py-1.5 pr-3 pl-1.5">
+              <div key={p} className="flex items-center gap-2 rounded-lg border border-line bg-well py-1.5 pr-3 pl-1.5">
                 <ProviderMark provider={p} size={24} />
                 <span className="text-[12.5px] text-fg-2 tabular">
-                  <span className={clsx("font-semibold", x.ok === x.total ? "text-green" : x.ok ? "text-yellow" : "text-red")}>{x.ok}</span>
-                  <span className="text-fg-4">/{x.total} active</span>
+                  <span className={clsx("font-semibold", x.ok === x.total ? "text-ok" : x.ok ? "text-warn" : "text-bad")}>{x.ok}</span>
+                  <span className="text-fg-3">/{x.total} active</span>
                 </span>
               </div>
             ))}
@@ -216,7 +216,7 @@ function AccountsSummary({ creds, attention }: { creds: Credential[] | null; att
                 const h = credentialHealth(c);
                 return (
                   <li key={c.name} className="flex items-center gap-2 text-[12.5px]">
-                    <CircleAlert size={13} className={h.tone === "red" ? "text-red" : "text-yellow"} />
+                    <CircleAlert size={13} className={h.tone === "bad" ? "text-bad" : "text-warn"} />
                     <span className="truncate text-fg-2">{c.email || c.label || c.name}</span>
                     <span className="ml-auto shrink-0">
                       <Badge tone={h.tone}>{h.label}</Badge>
@@ -226,8 +226,8 @@ function AccountsSummary({ creds, attention }: { creds: Credential[] | null; att
               })}
             </ul>
           ) : (
-            <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-fg-4">
-              <Users size={13} className="text-green" /> Every account is healthy.
+            <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-fg-3">
+              <Users size={13} className="text-ok" /> Every account is healthy.
             </p>
           )}
         </>
@@ -300,7 +300,7 @@ function ConnectCard({ keys, urls }: { keys: string[]; urls: string[] }) {
         <span className="font-medium text-fg-2">Connect a client</span>
         <div className="flex gap-2">
           {urls.length > 1 && (
-            <select value={urlIdx} onChange={(e) => setUrlIdx(Number(e.target.value))} className="h-7 max-w-[180px] rounded-md border border-line-2 bg-panel px-1.5 text-[11.5px] text-fg-3" aria-label="Address">
+            <select value={urlIdx} onChange={(e) => setUrlIdx(Number(e.target.value))} className="h-7 max-w-[180px] rounded-md border border-line bg-paper px-1.5 text-[11.5px] text-fg-3" aria-label="Address">
               {urls.map((u, i) => (
                 <option key={u} value={i}>
                   {u.replace(/^https?:\/\//, "")}
@@ -309,7 +309,7 @@ function ConnectCard({ keys, urls }: { keys: string[]; urls: string[] }) {
             </select>
           )}
           {keys.length > 1 && (
-            <select value={keyIdx} onChange={(e) => setKeyIdx(Number(e.target.value))} className="h-7 max-w-[150px] rounded-md border border-line-2 bg-panel px-1.5 font-mono text-[11.5px] text-fg-3" aria-label="API key">
+            <select value={keyIdx} onChange={(e) => setKeyIdx(Number(e.target.value))} className="h-7 max-w-[150px] rounded-md border border-line bg-paper px-1.5 font-mono text-[11.5px] text-fg-3" aria-label="API key">
               {keys.map((k, i) => (
                 <option key={k} value={i}>
                   {mask(k)}
@@ -324,19 +324,19 @@ function ConnectCard({ keys, urls }: { keys: string[]; urls: string[] }) {
           <button
             key={x.id}
             onClick={() => setClient(x.id)}
-            className={clsx("h-7 shrink-0 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors pointer-coarse:h-9", client === x.id ? "bg-hl text-fg" : "text-fg-4 hover:bg-hover hover:text-fg-2")}
+            className={clsx("h-7 shrink-0 cursor-pointer rounded-md px-2.5 text-[12px] font-medium transition-colors pointer-coarse:h-9", client === x.id ? "bg-well-2 text-fg" : "text-fg-3 hover:bg-well hover:text-fg-2")}
           >
             {x.label}
           </button>
         ))}
       </div>
       <div className="relative min-w-0">
-        <pre className="overflow-x-auto rounded-lg border border-line-2 bg-void/70 p-3 pr-10 font-mono text-[11.5px] leading-relaxed text-fg-2">{shown}</pre>
-        <button onClick={() => copy(text)} aria-label="Copy" className="absolute top-2 right-2 grid size-7 cursor-pointer place-items-center rounded-md text-fg-4 hover:bg-hover hover:text-fg">
-          {copied === text ? <Check size={14} className="text-green" /> : <Copy size={14} />}
+        <pre className="overflow-x-auto rounded-lg border border-line bg-well p-3 pr-10 font-mono text-[11.5px] leading-relaxed text-fg-2">{shown}</pre>
+        <button onClick={() => copy(text)} aria-label="Copy" className="absolute top-2 right-2 grid size-7 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-well hover:text-fg">
+          {copied === text ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
         </button>
       </div>
-      <p className="mt-2 text-[11.5px] text-fg-4">Copy includes the real key. Any model name from the Models tab works, from any of these clients.</p>
+      <p className="mt-2 text-[11.5px] text-fg-3">Copy includes the real key. Any model name from the Models tab works, from any of these clients.</p>
     </div>
   );
 }

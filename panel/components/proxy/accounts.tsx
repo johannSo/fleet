@@ -43,14 +43,14 @@ interface Health {
 
 export function credentialHealth(c: Credential, now = Date.now()): Health {
   if (c.disabled) return { label: "Disabled", tone: "neutral" };
-  if (c.requires_sign_in || c.next_action === "sign_in") return { label: "Sign in again", tone: "red", detail: c.recovery_hint || c.refresh_error?.message || "The token can't be renewed" };
+  if (c.requires_sign_in || c.next_action === "sign_in") return { label: "Sign in again", tone: "bad", detail: c.recovery_hint || c.refresh_error?.message || "The token can't be renewed" };
   const cds = (c.cooldowns ?? []).filter((x) => !x.retry_at || Date.parse(x.retry_at) > now);
   const whole = cds.find((x) => x.scope === "credential");
-  if (whole) return { label: `Resting · ${until(whole.retry_at, now)}`, tone: "yellow", detail: cooldownReason(whole.reason, whole.http_status) };
-  if (c.status === "error" || c.unavailable) return { label: "Error", tone: "red", detail: c.status_message || c.refresh_error?.message };
-  if (c.status === "refreshing" || c.status === "pending") return { label: "Refreshing", tone: "blue" };
-  if (cds.length) return { label: `${cds.length} model${cds.length === 1 ? "" : "s"} resting`, tone: "yellow", detail: cds.map((x) => `${x.model_key}: ${cooldownReason(x.reason, x.http_status)} (${until(x.retry_at, now)})`).join("\n") };
-  return { label: "Active", tone: "green" };
+  if (whole) return { label: `Resting · ${until(whole.retry_at, now)}`, tone: "warn", detail: cooldownReason(whole.reason, whole.http_status) };
+  if (c.status === "error" || c.unavailable) return { label: "Error", tone: "bad", detail: c.status_message || c.refresh_error?.message };
+  if (c.status === "refreshing" || c.status === "pending") return { label: "Refreshing", tone: "accent" };
+  if (cds.length) return { label: `${cds.length} model${cds.length === 1 ? "" : "s"} resting`, tone: "warn", detail: cds.map((x) => `${x.model_key}: ${cooldownReason(x.reason, x.http_status)} (${until(x.retry_at, now)})`).join("\n") };
+  return { label: "Active", tone: "ok" };
 }
 
 function cooldownReason(reason?: string, status?: number): string {
@@ -179,8 +179,8 @@ export function AccountsView() {
               <div key={provider}>
                 <div className="mb-2 flex items-center gap-2 px-1">
                   <span className={clsx("text-[12.5px] font-semibold", providerStyle(provider).text)}>{providerStyle(provider).label || provider}</span>
-                  <span className="text-[11.5px] text-fg-5 tabular">
-                    {list.filter((c) => credentialHealth(c).tone === "green").length}/{list.length} active
+                  <span className="text-[11.5px] text-fg-3 tabular">
+                    {list.filter((c) => credentialHealth(c).tone === "ok").length}/{list.length} active
                   </span>
                 </div>
                 <div className="card divide-y divide-line overflow-hidden rounded-xl">
@@ -212,8 +212,8 @@ export function AccountsView() {
 
 export function ErrorCard({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div className="card flex items-start gap-3 rounded-xl border-red/25 p-4">
-      <CircleAlert size={16} className="mt-0.5 shrink-0 text-red" />
+    <div className="card flex items-start gap-3 rounded-xl border-bad/25 p-4">
+      <CircleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-medium text-fg">Can&apos;t reach the proxy</div>
         <div className="mt-0.5 text-[12.5px] break-words text-fg-3">{message}</div>
@@ -281,17 +281,17 @@ function CredentialRow({ c, onChanged, onSignIn }: { c: Credential; onChanged: (
             <span className="truncate text-[13.5px] font-medium text-fg">{who(c)}</span>
             {plan && <Badge tone="neutral">{plan}</Badge>}
             {c.prefix && (
-              <Badge tone="cyan" mono>
+              <Badge tone="neutral" mono>
                 {String(c.prefix)}/
               </Badge>
             )}
           </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-fg-4">
-            <span className="font-mono text-fg-5">{c.name}</span>
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11.5px] text-fg-3">
+            <span className="font-mono text-fg-3">{c.name}</span>
             {c.last_refresh && <span>· refreshed {ago(Date.parse(c.last_refresh))}</span>}
             {total > 0 && (
               <span className="tabular">
-                · {total.toLocaleString()} requests{(c.failed ?? 0) > 0 && <span className="text-red"> ({c.failed} failed)</span>}
+                · {total.toLocaleString()} requests{(c.failed ?? 0) > 0 && <span className="text-bad"> ({c.failed} failed)</span>}
               </span>
             )}
           </div>
@@ -309,13 +309,13 @@ function CredentialRow({ c, onChanged, onSignIn }: { c: Credential; onChanged: (
           </span>
         </Tooltip>
         {busy ? (
-          <span className="grid size-7 place-items-center text-fg-4">
+          <span className="grid size-7 place-items-center text-fg-3">
             <Spinner />
           </span>
         ) : (
           <Menu items={items} trigger={(p) => <IconButton icon={MoreHorizontal} label="Account actions" {...p} />} />
         )}
-        <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Hide details" : "Show details"} className="grid size-7 cursor-pointer place-items-center rounded-md text-fg-4 hover:bg-hover max-sm:hidden">
+        <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Hide details" : "Show details"} className="grid size-7 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-well max-sm:hidden">
           <ChevronDown size={15} className={clsx("transition-transform", open && "rotate-180")} />
         </button>
       </div>
@@ -346,23 +346,23 @@ function CredentialDetail({ c }: { c: Credential }) {
   if (c.project_id) rows.push(["Project", <span key="p" className="font-mono">{c.project_id}</span>]);
   if (c.note) rows.push(["Note", c.note]);
   return (
-    <div className="grid gap-4 border-t border-line bg-void/25 px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-sm:px-3">
+    <div className="grid gap-4 border-t border-line bg-well px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] max-sm:px-3">
       <div className="space-y-4">
         <dl className="grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[12.5px]">
           {rows.map(([k, v]) => (
             <div key={k} className="contents">
-              <dt className="text-fg-4">{k}</dt>
+              <dt className="text-fg-3">{k}</dt>
               <dd className="break-words text-fg-2">{v}</dd>
             </div>
           ))}
         </dl>
         {cds.length > 0 && (
           <div>
-            <div className="mb-1.5 text-[11px] font-semibold tracking-[0.08em] text-fg-4 uppercase">Resting</div>
+            <div className="mb-1.5 text-[11px] font-semibold tracking-[0.08em] text-fg-3 uppercase">Resting</div>
             <ul className="space-y-1 text-[12.5px]">
               {cds.map((x, i) => (
                 <li key={i} className="flex items-center gap-2 text-fg-3">
-                  <Timer size={12} className="text-yellow" />
+                  <Timer size={12} className="text-warn" />
                   <span className="font-mono text-fg-2">{x.scope === "credential" ? "whole account" : x.model_key}</span>
                   <span>— {cooldownReason(x.reason, x.http_status)}, back {until(x.retry_at)}</span>
                 </li>
@@ -373,21 +373,21 @@ function CredentialDetail({ c }: { c: Credential }) {
         {(provider === "claude" || provider === "codex") && c.auth_index != null && <Quota c={c} provider={provider} />}
       </div>
       <div>
-        <div className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-fg-4 uppercase">
-          <Boxes size={12} /> Models {models.data && <span className="text-fg-5 tabular">{models.data.length}</span>}
+        <div className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-fg-3 uppercase">
+          <Boxes size={12} /> Models {models.data && <span className="text-fg-3 tabular">{models.data.length}</span>}
         </div>
         {models.loading && !models.data ? (
-          <Spinner className="text-fg-4" />
+          <Spinner className="text-fg-3" />
         ) : models.error ? (
-          <div className="text-[12px] text-red">{models.error}</div>
+          <div className="text-[12px] text-bad">{models.error}</div>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {(models.data ?? []).map((m) => (
               <Tooltip key={m.id} content={m.display_name}>
-                <span className="rounded-md bg-hl/70 px-1.5 py-0.5 font-mono text-[11.5px] text-fg-2">{m.id}</span>
+                <span className="rounded-md bg-well px-1.5 py-0.5 font-mono text-[11.5px] text-fg-2">{m.id}</span>
               </Tooltip>
             ))}
-            {models.data?.length === 0 && <span className="text-[12px] text-fg-4">None reported yet.</span>}
+            {models.data?.length === 0 && <span className="text-[12px] text-fg-3">None reported yet.</span>}
           </div>
         )}
       </div>
@@ -457,21 +457,21 @@ function Quota({ c, provider }: { c: Credential; provider: string }) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between">
-        <span className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-fg-4 uppercase">
+        <span className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-fg-3 uppercase">
           <Gauge size={12} /> Plan limits
         </span>
         <Button size="xs" variant="ghost" icon={RefreshCw} loading={state.loading} onClick={load}>
           {state.windows ? "Check again" : "Check"}
         </Button>
       </div>
-      {state.error && <div className="text-[12px] text-red">{state.error}</div>}
+      {state.error && <div className="text-[12px] text-bad">{state.error}</div>}
       {state.windows && (
         <div className="space-y-2.5">
           {state.windows.map((w) => (
             <div key={w.label}>
               <div className="mb-1 flex justify-between text-[12px]">
                 <span className="text-fg-3">{w.label}</span>
-                <span className="text-fg-4 tabular">
+                <span className="text-fg-3 tabular">
                   <span className="text-fg-2">{w.used == null || Number.isNaN(w.used) ? "–" : `${Math.round(w.used)}% used`}</span>
                   {w.resets ? ` · resets ${until(w.resets)}` : ""}
                 </span>
@@ -479,10 +479,10 @@ function Quota({ c, provider }: { c: Credential; provider: string }) {
               <Meter value={w.used} />
             </div>
           ))}
-          {state.windows.length === 0 && <div className="text-[12px] text-fg-4">No limits reported.</div>}
+          {state.windows.length === 0 && <div className="text-[12px] text-fg-3">No limits reported.</div>}
         </div>
       )}
-      {!state.windows && !state.error && <div className="text-[12px] text-fg-4">Asks the provider how much of this plan is left. Uses no tokens.</div>}
+      {!state.windows && !state.error && <div className="text-[12px] text-fg-3">Asks the provider how much of this plan is left. Uses no tokens.</div>}
     </div>
   );
 }
@@ -649,11 +649,11 @@ function SignInDialog({ open, initial, target, onClose, onDone }: { open: boolea
       {!provider || status === "idle" ? (
         <div className="-mx-1 grid gap-1.5 pb-2 sm:grid-cols-2">
           {OAUTH_PROVIDERS.map((p) => (
-            <button key={p.id} onClick={() => start(p.id)} className="flex cursor-pointer items-center gap-3 rounded-lg border border-line-2 bg-raised/40 px-3 py-2.5 text-left transition-colors hover:border-line-3 hover:bg-hover">
+            <button key={p.id} onClick={() => start(p.id)} className="flex cursor-pointer items-center gap-3 rounded-lg border border-line bg-well px-3 py-2.5 text-left transition-colors hover:border-line-strong hover:bg-well">
               <ProviderMark provider={p.id} size={32} />
               <span className="min-w-0">
                 <span className="block text-[13.5px] font-medium text-fg">{p.label}</span>
-                <span className="block truncate text-[11.5px] text-fg-4">{p.hint}</span>
+                <span className="block truncate text-[11.5px] text-fg-3">{p.hint}</span>
               </span>
             </button>
           ))}
@@ -664,7 +664,7 @@ function SignInDialog({ open, initial, target, onClose, onDone }: { open: boolea
         </div>
       ) : status === "error" ? (
         <div className="space-y-3 pb-3">
-          <div className="flex items-start gap-2 rounded-lg border border-red/25 bg-red/[0.06] px-3 py-2.5 text-[13px] text-red">
+          <div className="flex items-start gap-2 rounded-lg border border-bad/25 bg-bad/[0.06] px-3 py-2.5 text-[13px] text-bad">
             <CircleAlert size={15} className="mt-0.5 shrink-0" />
             <span className="break-words">{error}</span>
           </div>
@@ -676,9 +676,9 @@ function SignInDialog({ open, initial, target, onClose, onDone }: { open: boolea
         <div className="space-y-4 pb-3">
           <Step n={1} title={session.device ? "Open the page and enter the code" : "Open the sign-in page and approve"}>
             {session.userCode && (
-              <button onClick={() => copy(session.userCode!)} className="mb-2 flex cursor-pointer items-center gap-2 rounded-lg border border-line-2 bg-void/60 px-3 py-2 font-mono text-[18px] font-semibold tracking-[0.2em] text-fg">
+              <button onClick={() => copy(session.userCode!)} className="mb-2 flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-well px-3 py-2 font-mono text-[18px] font-semibold tracking-[0.2em] text-fg">
                 {session.userCode}
-                {copied === session.userCode ? <Check size={14} className="text-green" /> : <Copy size={14} className="text-fg-4" />}
+                {copied === session.userCode ? <Check size={14} className="text-ok" /> : <Copy size={14} className="text-fg-3" />}
               </button>
             )}
             <div className="flex flex-wrap gap-2">
@@ -712,7 +712,7 @@ function SignInDialog({ open, initial, target, onClose, onDone }: { open: boolea
               </div>
             </Step>
           )}
-          <div className="flex items-center gap-2 text-[12.5px] text-fg-4">
+          <div className="flex items-center gap-2 text-[12.5px] text-fg-3">
             <Spinner size={12} /> Waiting for {meta?.label ?? "the provider"}…
           </div>
         </div>
@@ -724,7 +724,7 @@ function SignInDialog({ open, initial, target, onClose, onDone }: { open: boolea
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3">
-      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-blue/15 text-[12px] font-semibold text-blue">{n}</span>
+      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent/15 text-[12px] font-semibold text-accent">{n}</span>
       <div className="min-w-0 flex-1">
         <div className="mb-2 text-[13.5px] font-medium text-fg">{title}</div>
         {children}
@@ -777,7 +777,7 @@ function KeyGroupsSection({ groups, error, reload }: { groups: Record<string, Ke
       {error && !groups ? (
         <ErrorCard message={error} onRetry={reload} />
       ) : entries.length === 0 ? (
-        <div className="card rounded-xl px-4 py-5 text-[12.5px] text-fg-4">None. Subscriptions are usually all you need.</div>
+        <div className="card rounded-xl px-4 py-5 text-[12.5px] text-fg-3">None. Subscriptions are usually all you need.</div>
       ) : (
         <div className="card divide-y divide-line overflow-hidden rounded-xl">
           {entries.map(({ provider, g, index }) => {
@@ -790,13 +790,13 @@ function KeyGroupsSection({ groups, error, reload }: { groups: Record<string, Ke
                     <span className="text-[13.5px] font-medium text-fg">{g.name || meta?.label || provider}</span>
                     <Badge tone="neutral">{meta?.label ?? provider}</Badge>
                     {g.prefix && (
-                      <Badge tone="cyan" mono>
+                      <Badge tone="neutral" mono>
                         {g.prefix}/
                       </Badge>
                     )}
                     {g.disabled && <Badge tone="neutral">off</Badge>}
                   </div>
-                  <div className="mt-0.5 truncate text-[11.5px] text-fg-4">
+                  <div className="mt-0.5 truncate text-[11.5px] text-fg-3">
                     <span className="font-mono">{g["base-url"] || meta?.baseUrl || "default endpoint"}</span>
                     {" · "}
                     {(g.keys ?? []).length} key{(g.keys ?? []).length === 1 ? "" : "s"}
@@ -805,7 +805,7 @@ function KeyGroupsSection({ groups, error, reload }: { groups: Record<string, Ke
                 </div>
                 <div className="hidden gap-1 md:flex">
                   {(g.keys ?? []).slice(0, 2).map((k, i) => (
-                    <span key={i} className="rounded bg-hl/70 px-1.5 py-0.5 font-mono text-[11px] text-fg-3">
+                    <span key={i} className="rounded bg-well px-1.5 py-0.5 font-mono text-[11px] text-fg-3">
                       {mask(k["api-key"])}
                     </span>
                   ))}
@@ -938,7 +938,7 @@ function KeyGroupDialog({ provider, group, onClose, onSave }: { provider: string
           <textarea className={textareaCls} rows={4} value={models} onChange={(e) => setModels(e.target.value)} placeholder={compat ? "moonshotai/kimi-k2 = kimi-k2" : "leave empty for the provider's catalog"} spellCheck={false} />
         </Field>
         <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-fg-3">
-          <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} className="accent-blue" />
+          <input type="checkbox" checked={disabled} onChange={(e) => setDisabled(e.target.checked)} className="accent-accent" />
           Keep it, but don&apos;t use it for now
         </label>
       </div>

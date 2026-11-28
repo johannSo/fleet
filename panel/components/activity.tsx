@@ -39,11 +39,10 @@ import type { Terminal } from "@xterm/xterm";
 import type { ActivityEvent, ActivitySource } from "@/lib/activity-types";
 import { ago, clockTime } from "@/lib/format";
 import type { ActionKind, SessionSpec } from "@/lib/types";
-import { useFleet } from "./fleet-provider";
 import { Markdown } from "./markdown";
 import { useTerminals } from "./terminal-provider";
-import { TOKYO_NIGHT_XTERM } from "./terminal-view";
-import { ACCENT, Badge, Button, Empty, IconButton, Modal, Spinner, Tooltip, type Tone } from "./ui";
+import { xtermTheme } from "./terminal-view";
+import { Badge, Button, Empty, IconButton, Modal, Spinner, Tooltip, type Tone } from "./ui";
 
 const KIND_ICON: Record<string, LucideIcon> = {
   "terminal.shell": SquareTerminal,
@@ -90,20 +89,10 @@ const KIND_ICON: Record<string, LucideIcon> = {
 };
 
 const KIND_TONE: Record<string, Tone> = {
-  "terminal.update": "cyan",
-  "terminal.reboot": "yellow",
-  "terminal.shutdown": "red",
-  "terminal.unit": "magenta",
-  "terminal.container": "teal",
-  "terminal.exec": "magenta",
-  "terminal.check": "magenta",
-  "terminal.script": "magenta",
-  "terminal.kill": "orange",
-  "terminal.logs": "neutral",
-  "ai.prompt": "magenta",
-  "ai.run_command": "magenta",
-  "ai.write_file": "orange",
-  "panel.wake": "yellow",
+  "terminal.reboot": "warn",
+  "terminal.shutdown": "bad",
+  "terminal.kill": "warn",
+  "panel.wake": "warn",
 };
 
 const KIND_LABEL: Record<string, string> = {
@@ -170,17 +159,17 @@ function dayLabel(ts: number) {
 function StatusText({ e, compact }: { e: ActivityEvent; compact?: boolean }) {
   switch (e.status) {
     case "running":
-      return <span className="text-green">running</span>;
+      return <span className="text-ok">running</span>;
     case "approval":
-      return <span className="text-yellow">needs approval</span>;
+      return <span className="text-warn">needs approval</span>;
     case "pending":
-      return <span className="text-fg-4">queued</span>;
+      return <span className="text-fg-3">queued</span>;
     case "denied":
-      return <span className="text-orange">{e.meta.note === "Stopped" ? "stopped" : "declined"}</span>;
+      return <span className="text-warn">{e.meta.note === "Stopped" ? "stopped" : "declined"}</span>;
     case "error":
-      return <span className="text-red">{e.exitCode != null ? `exit ${e.exitCode}` : compact ? "failed" : String(e.meta.note ?? "failed")}</span>;
+      return <span className="text-bad">{e.exitCode != null ? `exit ${e.exitCode}` : compact ? "failed" : String(e.meta.note ?? "failed")}</span>;
     case "ok":
-      return <span className="text-fg-4">{e.source === "auth" ? "ok" : "done"}</span>;
+      return <span className="text-fg-3">{e.source === "auth" ? "ok" : "done"}</span>;
     default:
       return null;
   }
@@ -188,14 +177,14 @@ function StatusText({ e, compact }: { e: ActivityEvent; compact?: boolean }) {
 
 function dotClass(e: ActivityEvent) {
   return e.status === "running"
-    ? "bg-green animate-pulse-dot"
+    ? "bg-ok animate-pulse-dot"
     : e.status === "approval"
-      ? "bg-yellow animate-pulse-dot"
+      ? "bg-warn animate-pulse-dot"
       : e.status === "error"
-        ? "bg-red"
+        ? "bg-bad"
         : e.status === "denied"
-          ? "bg-orange"
-          : "bg-fg-5";
+          ? "bg-warn"
+          : "bg-fg-4";
 }
 
 /* ---------------- data ---------------- */
@@ -237,7 +226,6 @@ function upsert(list: ActivityEvent[], e: ActivityEvent, newestFirst: boolean) {
 
 export function ActivityView() {
   const term = useTerminals();
-  const fleet = useFleet();
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((x) => x + 1), 15_000);
@@ -348,8 +336,8 @@ export function ActivityView() {
     <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-8 sm:px-6 sm:py-7 lg:px-8">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4 max-sm:mb-3">
         <div className="max-sm:hidden">
-          <h1 className="text-[20px] font-semibold tracking-tight text-fg sm:text-[22px]">Activity</h1>
-          <p className="mt-1 text-[13px] text-fg-4">
+          <h1 className="text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] text-fg">Activity</h1>
+          <p className="mt-1 text-[13px] text-fg-3">
             A permanent record of everything done to your machines from this panel: shells and what was typed in them, actions, AI
             commands and who approved them, power buttons and sign-ins.
           </p>
@@ -358,15 +346,15 @@ export function ActivityView() {
 
       <div className="mb-3 flex flex-col gap-2.5">
         <div className="relative max-w-md">
-          <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-4" />
+          <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search commands, prompts, output…"
-            className="h-9 w-full rounded-lg bg-hl/40 pr-8 pl-8 text-[13px] text-fg ring-1 ring-line-2 outline-none ring-inset placeholder:text-fg-5 focus:ring-blue/50 max-sm:h-11 max-sm:text-[16px]"
+            className="h-9 w-full rounded-lg bg-well pr-8 pl-8 text-[13px] text-fg ring-1 ring-line outline-none ring-inset placeholder:text-fg-3 focus:ring-accent/50 max-sm:h-11 max-sm:text-[16px]"
           />
           {query && (
-            <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded text-fg-4 hover:text-fg">
+            <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded text-fg-3 hover:text-fg">
               <X size={13} />
             </button>
           )}
@@ -385,7 +373,7 @@ export function ActivityView() {
                 key={m ?? "all"}
                 active={filters.node === m}
                 onClick={() => setFilters((f) => ({ ...f, node: m }))}
-                className={clsx(m && "font-mono", m && filters.node === m && ACCENT[fleet.accent(m)].text)}
+                className={clsx(m && "font-mono", m && filters.node === m && "text-fg")}
               >
                 {m ?? "All machines"}
               </Chip>
@@ -394,7 +382,7 @@ export function ActivityView() {
         )}
       </div>
 
-      {error && <div className="mb-3 rounded-lg bg-red/10 px-4 py-2.5 text-[12.5px] text-red ring-1 ring-red/25 ring-inset">Couldn&apos;t load activity: {error}</div>}
+      {error && <div className="mb-3 rounded-lg bg-bad/10 px-4 py-2.5 text-[12.5px] text-bad ring-1 ring-bad/25 ring-inset">Couldn&apos;t load activity: {error}</div>}
 
       <div className="card overflow-hidden rounded-xl">
         {events.length === 0 ? (
@@ -412,7 +400,7 @@ export function ActivityView() {
         ) : (
           groups.map((g) => (
             <div key={g.day}>
-              <div className="sticky top-0 z-[1] border-b border-line/60 bg-panel/95 px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-fg-4 uppercase backdrop-blur">
+              <div className="sticky top-0 z-[1] border-b border-line bg-paper px-4 py-1.5 text-[11px] font-semibold tracking-[0.08em] text-fg-3 uppercase backdrop-blur">
                 {g.day}
               </div>
               <ul>
@@ -432,7 +420,7 @@ export function ActivityView() {
           ))
         )}
         {more && (
-          <div className="border-t border-line/60 p-3 text-center">
+          <div className="border-t border-line p-3 text-center">
             <Button variant="ghost" onClick={() => load(filters, events[events.length - 1]?.id)} disabled={loading}>
               {loading ? "Loading…" : "Load older"}
             </Button>
@@ -461,7 +449,7 @@ function Chip({ active, onClick, className, children }: { active: boolean; onCli
       onClick={onClick}
       className={clsx(
         "h-7 cursor-pointer rounded-full px-3 text-[12px] font-medium ring-1 transition-colors ring-inset max-sm:h-9 max-sm:px-3.5 max-sm:text-[13px]",
-        active ? "bg-hl text-fg ring-line-3" : "text-fg-4 ring-line-2 hover:text-fg-2",
+        active ? "bg-well-2 text-fg ring-line-strong" : "text-fg-3 ring-line hover:text-fg-2",
         className,
       )}
     >
@@ -488,8 +476,6 @@ function Row({
   onTranscript: () => void;
 }) {
   const term = useTerminals();
-  const fleet = useFleet();
-  const a = e.node ? ACCENT[fleet.accent(e.node)] : null;
   const Icon = KIND_ICON[e.kind] ?? ActivityIcon;
   const isSession = e.source === "terminal" && e.kind !== "terminal.input" && e.kind !== "terminal.kill" && e.meta.transcript === true;
   const spec: SessionSpec | null =
@@ -497,7 +483,7 @@ function Row({
   const mono = (e.source === "terminal" && e.kind !== "terminal.shell") || ["ai.run_command", "ai.read_file", "ai.write_file"].includes(e.kind);
 
   return (
-    <li className="border-b border-line/60 last:border-0">
+    <li className="border-b border-line last:border-0">
       <div
         role="button"
         tabIndex={0}
@@ -510,33 +496,33 @@ function Row({
             onToggle();
           }
         }}
-        className="group flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-hl/20 max-sm:min-h-16 max-sm:active:bg-hl/40"
+        className="group flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-well max-sm:min-h-16 max-sm:active:bg-well"
       >
-        <ChevronRight size={14} className={clsx("shrink-0 text-fg-5 transition-transform", expanded && "rotate-90")} />
+        <ChevronRight size={14} className={clsx("shrink-0 text-fg-3 transition-transform", expanded && "rotate-90")} />
         <Tooltip content={new Date(e.at).toLocaleString()}>
-          <div className="w-[52px] shrink-0 font-mono text-[11.5px] text-fg-4 tabular max-sm:hidden">{clockTime(e.at).slice(0, 5)}</div>
+          <div className="w-[52px] shrink-0 font-mono text-[11.5px] text-fg-3 tabular max-sm:hidden">{clockTime(e.at).slice(0, 5)}</div>
         </Tooltip>
         <div className="flex w-[78px] shrink-0 items-center gap-2 max-sm:hidden">
           <span className={clsx("size-2 shrink-0 rounded-full", dotClass(e))} />
-          {e.node ? <span className={clsx("truncate font-mono text-[13px] font-semibold", a?.text)}>{e.node}</span> : <span className="text-[12px] text-fg-5">panel</span>}
+          {e.node ? <span className={clsx("truncate font-mono text-[13px] font-semibold", "text-fg")}>{e.node}</span> : <span className="text-[12px] text-fg-3">panel</span>}
         </div>
         <div className="w-[104px] shrink-0 max-sm:hidden">
-          <Badge tone={KIND_TONE[e.kind] ?? (e.source === "ai" ? "magenta" : e.source === "auth" ? "neutral" : "blue")} icon={Icon}>
+          <Badge tone={KIND_TONE[e.kind] ?? "neutral"} icon={Icon}>
             {label(e)}
           </Badge>
         </div>
         <div className="min-w-0 flex-1">
           <div className={clsx("truncate text-[13px] text-fg-2 max-sm:text-[14px]", mono && "font-mono text-[12.5px]")}>
-            {e.node && <span className={clsx("font-mono font-semibold sm:hidden", a?.text)}>{e.node} · </span>}
+            {e.node && <span className={clsx("font-mono font-semibold sm:hidden", "text-fg")}>{e.node} · </span>}
             {e.summary}
           </div>
-          <div className="truncate text-[11.5px] text-fg-4">
+          <div className="truncate text-[11.5px] text-fg-3">
             <span className="sm:hidden">
               <StatusText e={e} compact /> · {ago(e.at)} ·{" "}
             </span>
             {e.actor}
             {e.children > 0 && (
-              <span className="text-fg-5">
+              <span className="text-fg-3">
                 {" "}
                 · {e.children} {e.kind === "ai.prompt" ? (e.children === 1 ? "step" : "steps") : e.children === 1 ? "event" : "events"}
               </span>
@@ -545,7 +531,7 @@ function Row({
         </div>
         <div className="hidden w-28 shrink-0 text-right text-[11.5px] sm:block">
           <StatusText e={e} compact />
-          <div className="text-[10.5px] text-fg-4">{fmtMs(e.ms) ?? ago(e.at)}</div>
+          <div className="text-[10.5px] text-fg-3">{fmtMs(e.ms) ?? ago(e.at)}</div>
         </div>
         <div className="flex w-[100px] shrink-0 justify-end gap-0.5 max-sm:hidden">
           {live && !live.exited && (
@@ -564,7 +550,7 @@ function Row({
       </div>
 
       {expanded && (
-        <div className="border-t border-line/40 bg-void/30 px-4 py-3 sm:pl-[44px]">
+        <div className="border-t border-line bg-well px-4 py-3 sm:pl-[44px]">
           <Details e={e} childEvents={childEvents} isSession={isSession} live={live} spec={spec} onTranscript={onTranscript} />
         </div>
       )}
@@ -575,7 +561,7 @@ function Row({
 function Field({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-2 text-[12px]">
-      <span className="w-24 shrink-0 text-fg-5">{k}</span>
+      <span className="w-24 shrink-0 text-fg-3">{k}</span>
       <span className="min-w-0 break-words text-fg-3">{children}</span>
     </div>
   );
@@ -583,7 +569,7 @@ function Field({ k, children }: { k: string; children: React.ReactNode }) {
 
 function Pre({ children, className }: { children: string; className?: string }) {
   return (
-    <pre className={clsx("max-h-80 overflow-auto rounded-lg bg-[#13141c] p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap break-all text-fg-2 ring-1 ring-line-2 ring-inset", className)}>
+    <pre className={clsx("max-h-80 overflow-auto rounded-[13px] bg-well p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap break-all text-fg-2 ring-1 ring-line ring-inset", className)}>
       {children}
     </pre>
   );
@@ -633,14 +619,14 @@ function Details({
 
       {isSession && e.detail && (
         <div>
-          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-4 uppercase">Command</div>
+          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-3 uppercase">Command</div>
           <Pre>{e.detail}</Pre>
         </div>
       )}
       {e.kind === "ai.prompt" && e.detail && (
         <div>
-          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-4 uppercase">Prompt</div>
-          <div className="rounded-lg bg-hl/40 px-3 py-2 text-[13px] whitespace-pre-wrap text-fg-2">{e.detail}</div>
+          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-3 uppercase">Prompt</div>
+          <div className="rounded-lg bg-well px-3 py-2 text-[13px] whitespace-pre-wrap text-fg-2">{e.detail}</div>
         </div>
       )}
       {e.source === "ai" && e.kind !== "ai.prompt" && <AiStepBody e={e} />}
@@ -648,13 +634,13 @@ function Details({
 
       {(isSession || e.kind === "ai.prompt") && (
         <div>
-          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-4 uppercase">
+          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-3 uppercase">
             {e.kind === "ai.prompt" ? "What the AI did" : "Typed in this session"}
           </div>
           {childEvents == null ? (
-            e.children > 0 ? <Spinner size={12} /> : <div className="text-[12px] text-fg-5">Nothing.</div>
+            e.children > 0 ? <Spinner size={12} /> : <div className="text-[12px] text-fg-3">Nothing.</div>
           ) : childEvents.length === 0 ? (
-            <div className="text-[12px] text-fg-5">{e.kind === "ai.prompt" ? "No commands — it only answered." : "Nothing typed."}</div>
+            <div className="text-[12px] text-fg-3">{e.kind === "ai.prompt" ? "No commands — it only answered." : "Nothing typed."}</div>
           ) : (
             <ul className="flex flex-col gap-1">
               {childEvents.map((c) => (
@@ -667,13 +653,13 @@ function Details({
 
       {e.kind === "ai.prompt" && typeof m.reply === "string" && m.reply.trim() && (
         <div>
-          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-4 uppercase">Reply</div>
-          <div className="rounded-lg bg-hl/30 px-3 py-2 text-[13px] text-fg-2">
+          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-3 uppercase">Reply</div>
+          <div className="rounded-lg bg-well px-3 py-2 text-[13px] text-fg-2">
             <Markdown text={m.reply} />
           </div>
         </div>
       )}
-      {Array.isArray(m.errors) && m.errors.length > 0 && <Pre className="text-red">{(m.errors as string[]).join("\n")}</Pre>}
+      {Array.isArray(m.errors) && m.errors.length > 0 && <Pre className="text-bad">{(m.errors as string[]).join("\n")}</Pre>}
 
       {(isSession || spec) && (
         <div className="flex flex-wrap gap-2">
@@ -716,13 +702,13 @@ function AiStepBody({ e }: { e: ActivityEvent }) {
       {typeof m.script === "string" && <Pre>{m.script}</Pre>}
       {typeof m.content === "string" && (
         <div>
-          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-4 uppercase">Written content</div>
+          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-3 uppercase">Written content</div>
           <Pre>{m.content}</Pre>
         </div>
       )}
       {e.detail && (
         <div>
-          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-4 uppercase">Output</div>
+          <div className="mb-1 text-[11px] font-semibold tracking-wide text-fg-3 uppercase">Output</div>
           <Pre>{e.detail}</Pre>
         </div>
       )}
@@ -736,25 +722,25 @@ function Child({ c, parentActor }: { c: ActivityEvent; parentActor: string }) {
   const expandable = c.source === "ai" && Boolean(c.detail || c.meta.content || c.meta.script || c.meta.approvedBy || c.meta.deniedBy || c.meta.note);
   const secret = c.meta.secret === true;
   return (
-    <li className="rounded-md ring-line-2 ring-inset hover:bg-hl/20">
+    <li className="rounded-md ring-line ring-inset hover:bg-well">
       <button
         type="button"
         disabled={!expandable}
         onClick={() => setOpen((o) => !o)}
         className={clsx("flex w-full items-start gap-2.5 px-2 py-1 text-left", expandable ? "cursor-pointer" : "cursor-default")}
       >
-        <span className="w-[52px] shrink-0 pt-px font-mono text-[11px] text-fg-5 tabular">{clockTime(c.at)}</span>
-        <Icon size={13} className={clsx("mt-0.5 shrink-0", c.source === "ai" ? "text-magenta" : "text-fg-4")} />
-        {c.kind === "ai.write_file" && <span className="shrink-0 pt-px text-[11px] text-orange">write</span>}
-        {c.kind === "ai.read_file" && <span className="shrink-0 pt-px text-[11px] text-fg-4">read</span>}
-        <span className={clsx("min-w-0 flex-1 font-mono text-[12px] break-all whitespace-pre-wrap", secret ? "text-fg-5 italic" : "text-fg-2", c.kind === "terminal.kill" && "text-orange")}>
-          {c.kind === "terminal.input" && !secret && <span className="text-fg-5 select-none">$ </span>}
+        <span className="w-[52px] shrink-0 pt-px font-mono text-[11px] text-fg-3 tabular">{clockTime(c.at)}</span>
+        <Icon size={13} className={clsx("mt-0.5 shrink-0", c.source === "ai" ? "text-fg-2" : "text-fg-3")} />
+        {c.kind === "ai.write_file" && <span className="shrink-0 pt-px text-[11px] text-warn">write</span>}
+        {c.kind === "ai.read_file" && <span className="shrink-0 pt-px text-[11px] text-fg-3">read</span>}
+        <span className={clsx("min-w-0 flex-1 font-mono text-[12px] break-all whitespace-pre-wrap", secret ? "text-fg-3 italic" : "text-fg-2", c.kind === "terminal.kill" && "text-warn")}>
+          {c.kind === "terminal.input" && !secret && <span className="text-fg-3 select-none">$ </span>}
           {c.summary}
         </span>
         <span className="shrink-0 pt-px text-right text-[11px]">
           {c.status && c.status !== "info" && <StatusText e={c} compact />}
-          {c.ms != null && <span className="text-fg-5"> · {fmtMs(c.ms)}</span>}
-          {c.actor !== parentActor && c.actor !== "AI" && <span className="text-fg-5"> · {c.actor}</span>}
+          {c.ms != null && <span className="text-fg-3"> · {fmtMs(c.ms)}</span>}
+          {c.actor !== parentActor && c.actor !== "AI" && <span className="text-fg-3"> · {c.actor}</span>}
         </span>
       </button>
       {open && expandable && (
@@ -801,7 +787,7 @@ function TranscriptView({ id }: { id: number }) {
         disableStdin: true,
         cursorBlink: false,
         convertEol: false,
-        theme: TOKYO_NIGHT_XTERM,
+        theme: xtermTheme(),
       });
       const fit = new FitAddon();
       t.loadAddon(fit);
@@ -823,9 +809,9 @@ function TranscriptView({ id }: { id: number }) {
         </div>
       )}
       {state === "missing" ? (
-        <div className="py-8 text-center text-[13px] text-fg-4">No output was recorded for this session.</div>
+        <div className="py-8 text-center text-[13px] text-fg-3">No output was recorded for this session.</div>
       ) : (
-        <div ref={host} className="h-[60vh] overflow-hidden rounded-lg bg-[#13141c] p-2 ring-1 ring-line-2" />
+        <div ref={host} className="h-[60vh] overflow-hidden rounded-[13px] bg-paper p-2 ring-1 ring-line" />
       )}
     </div>
   );

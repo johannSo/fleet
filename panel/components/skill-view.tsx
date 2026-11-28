@@ -20,7 +20,7 @@ function Card({ title, icon: Icon, children, right, className }: { title: string
   return (
     <section className={clsx("card rounded-xl", className)}>
       <div className="flex min-h-11 items-center gap-2 border-b border-line px-4 py-1.5">
-        <Icon size={14} className="text-fg-4" />
+        <Icon size={14} className="text-fg-3" />
         <h2 className="text-[12.5px] font-semibold text-fg-2">{title}</h2>
         <div className="ml-auto">{right}</div>
       </div>
@@ -37,9 +37,9 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={clsx("relative inline-flex h-[20px] w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors", on ? "bg-blue" : "bg-hl ring-1 ring-line-3 ring-inset")}
+      className={clsx("relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full transition-colors", on ? "bg-accent" : "bg-well-2 shadow-[inset_0_0_0_1px_var(--color-line)]")}
     >
-      <span className={clsx("absolute size-4 rounded-full shadow transition-transform", on ? "translate-x-[18px] bg-[#11131c]" : "translate-x-0.5 bg-fg-2")} />
+      <span className={clsx("absolute size-[18px] rounded-full bg-white shadow-[0_1px_2px_rgb(0_0_0/0.25)] transition-transform", on ? "translate-x-[19px]" : "translate-x-[3px]")} />
     </button>
   );
 }
@@ -130,13 +130,13 @@ export function SkillView() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 pt-5 pb-10 sm:px-6 sm:pt-7 lg:px-8">
       <div className="mb-5 max-sm:hidden">
-        <h1 className="text-[20px] font-semibold tracking-tight text-fg sm:text-[22px]">Claude skill</h1>
-        <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-fg-4">
+        <h1 className="text-[28px] leading-[1.1] font-semibold tracking-[-0.03em] text-fg">Claude skill</h1>
+        <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-fg-3">
           Teaches Claude your machines: what each is for, its hardware, addresses, how to ssh in and what runs on it. Generated from the inventory, so it&apos;s always as current as the panel.
         </p>
       </div>
 
-      {error && <p className="mb-4 rounded-lg border border-red/25 bg-red/[0.06] px-4 py-2.5 text-[12.5px] text-red">{error}</p>}
+      {error && <p className="mb-4 rounded-lg border border-bad/25 bg-bad/[0.06] px-4 py-2.5 text-[12.5px] text-bad">{error}</p>}
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="space-y-4 lg:order-2">
@@ -144,22 +144,22 @@ export function SkillView() {
             <div className="space-y-4">
               <div>
                 <h3 className="text-[13px] font-medium text-fg">Claude Code</h3>
-                <p className="mt-1 text-[12px] leading-relaxed text-fg-4">
+                <p className="mt-1 text-[12px] leading-relaxed text-fg-3">
                   One command, on any machine you run Claude Code on. It writes <span className="font-mono text-fg-3">~/.claude/skills/fleet/SKILL.md</span>; run a new one to update.
                 </p>
                 {install && left > 0 ? (
                   <div className="mt-2.5 space-y-1.5">
-                    <div className="flex items-start gap-2 rounded-lg border border-line-2 bg-void/50 p-2.5">
+                    <div className="flex items-start gap-2 rounded-lg border border-line bg-well p-2.5">
                       <code className="min-w-0 flex-1 font-mono text-[11.5px] leading-relaxed break-all text-fg-2">{install.command}</code>
                       <button
                         onClick={() => copy(install.command)}
                         aria-label="Copy command"
-                        className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-hover hover:text-fg pointer-coarse:size-10"
+                        className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-fg-3 hover:bg-well hover:text-fg pointer-coarse:size-10"
                       >
-                        {copied === install.command ? <Check size={14} className="text-green" /> : <Copy size={14} />}
+                        {copied === install.command ? <Check size={14} className="text-ok" /> : <Copy size={14} />}
                       </button>
                     </div>
-                    <p className="text-[11.5px] text-fg-4 tabular">
+                    <p className="text-[11.5px] text-fg-3 tabular">
                       Works once, for {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} more.
                     </p>
                   </div>
@@ -171,7 +171,7 @@ export function SkillView() {
               </div>
               <div className="border-t border-line pt-4">
                 <h3 className="text-[13px] font-medium text-fg">Download</h3>
-                <p className="mt-1 text-[12px] leading-relaxed text-fg-4">
+                <p className="mt-1 text-[12px] leading-relaxed text-fg-3">
                   The file to put in <span className="font-mono text-fg-3">~/.claude/skills/fleet/</span>, or a .zip to upload in claude.ai (Settings → Capabilities → Skills).
                 </p>
                 <div className="mt-2.5 flex flex-wrap gap-2">
@@ -192,20 +192,20 @@ export function SkillView() {
 
           <Card title="Settings" icon={KeyRound}>
             {!data ? (
-              <Spinner size={14} className="text-fg-4" />
+              <Spinner size={14} className="text-fg-3" />
             ) : (
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-medium text-fg">Live access</div>
-                    <p className="mt-1 text-[12px] leading-relaxed text-fg-4">
+                    <p className="mt-1 text-[12px] leading-relaxed text-fg-3">
                       Claude reads the current inventory from the panel and can add and edit machines. It uses a token that only opens the inventory, not terminals or the proxy. Off: the skill is a snapshot.
                     </p>
                   </div>
                   <Toggle on={live} onChange={setLive} label="Live access" />
                 </div>
                 {data.settings.live && data.token && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-lg bg-void/40 px-3 py-2 text-[12px] text-fg-4">
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg bg-well px-3 py-2 text-[12px] text-fg-3">
                     <span className="font-mono text-fg-3">{data.token.preview}</span>
                     {data.token.createdAt && <span>made {ago(data.token.createdAt)}</span>}
                     <Button size="xs" variant="ghost" icon={RefreshCw} className="ml-auto" onClick={newToken}>
@@ -235,7 +235,7 @@ export function SkillView() {
           className="lg:order-1"
           right={
             data ? (
-              <span className="flex items-center gap-2 text-[11px] text-fg-4">
+              <span className="flex items-center gap-2 text-[11px] text-fg-3">
                 {(size / 1024).toFixed(1)} KB
                 <Button size="xs" variant="ghost" icon={copied === data.markdown ? Check : Copy} onClick={() => copy(data.markdown)}>
                   Copy

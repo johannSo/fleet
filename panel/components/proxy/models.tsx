@@ -56,8 +56,8 @@ export function ModelsView() {
         hint="What clients can ask for right now: models of every signed-in account and upstream, plus your aliases."
         right={
           <div className="relative">
-            <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-4" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter models" className="h-7.5 w-52 rounded-md border border-line-2 bg-panel/80 pr-2 pl-8 text-[12.5px] text-fg placeholder:text-fg-5 focus:border-blue/60 pointer-coarse:h-9" />
+            <Search size={13} className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-fg-3" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter models" className="h-7.5 w-52 rounded-md border border-line bg-paper pr-2 pl-8 text-[12.5px] text-fg placeholder:text-fg-3 focus:border-accent/60 pointer-coarse:h-9" />
           </div>
         }
       >
@@ -76,11 +76,11 @@ export function ModelsView() {
                 <div className="mb-2 flex items-center gap-2 px-1">
                   <ProviderMark provider={owner} size={20} />
                   <span className="text-[12.5px] font-medium text-fg-2">{providerStyle(owner).label || owner}</span>
-                  <span className="text-[11.5px] text-fg-5 tabular">{list.length}</span>
+                  <span className="text-[11.5px] text-fg-3 tabular">{list.length}</span>
                 </div>
                 <ul>
                   {list.map((m) => (
-                    <li key={m.id} className="group flex items-center gap-1 rounded-md px-1 hover:bg-hover/60">
+                    <li key={m.id} className="group flex items-center gap-1 rounded-md px-1 hover:bg-well">
                       <span className="min-w-0 flex-1 truncate py-1.5 font-mono text-[12.5px] text-fg-2">{m.id}</span>
                       <IconButton icon={copied === m.id ? Check : Copy} label="Copy name" size={26} onClick={() => copy(m.id)} className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100" />
                       <IconButton icon={FlaskConical} label="Try it" size={26} onClick={() => setTest(m.id)} className="opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100" />
@@ -123,16 +123,16 @@ function AliasSection({ data, error, reload, channels }: { data: Record<string, 
       {error && !data ? (
         <ErrorCard message={error} onRetry={reload} />
       ) : rows.length === 0 ? (
-        <div className="card rounded-xl px-4 py-5 text-[12.5px] text-fg-4">No aliases. Models keep their own names.</div>
+        <div className="card rounded-xl px-4 py-5 text-[12.5px] text-fg-3">No aliases. Models keep their own names.</div>
       ) : (
         <div className="card divide-y divide-line overflow-hidden rounded-xl">
           {rows.map(({ ch, a, i }) => (
             <div key={`${ch}-${i}`} className="flex items-center gap-3 px-4 py-2.5 max-sm:px-3">
               <ProviderMark provider={ch} size={22} />
               <span className="font-mono text-[12.5px] text-fg">{a.alias}</span>
-              <ArrowRight size={13} className="text-fg-5" />
+              <ArrowRight size={13} className="text-fg-3" />
               <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-fg-3">{a.name}</span>
-              {a.fork ? <Badge tone="neutral">both listed</Badge> : <Badge tone="yellow">replaces</Badge>}
+              {a.fork ? <Badge tone="neutral">both listed</Badge> : <Badge tone="warn">replaces</Badge>}
               <IconButton
                 icon={Trash2}
                 label="Remove alias"
@@ -207,7 +207,7 @@ function AddAliasDialog({ channels, onClose, onAdd }: { channels: string[]; onCl
         <Field label="Provider">
           <div className="flex flex-wrap gap-1.5">
             {channels.map((c) => (
-              <button key={c} onClick={() => setCh(c)} className={clsx("flex h-8 cursor-pointer items-center gap-2 rounded-md border px-2 text-[12.5px]", ch === c ? "border-blue/50 bg-blue/10 text-fg" : "border-line-2 text-fg-3 hover:bg-hover")}>
+              <button key={c} onClick={() => setCh(c)} className={clsx("flex h-8 cursor-pointer items-center gap-2 rounded-md border px-2 text-[12.5px]", ch === c ? "border-accent/50 bg-accent/10 text-fg" : "border-line text-fg-3 hover:bg-well")}>
                 <ProviderMark provider={c} size={18} />
                 {providerStyle(c).label || c}
               </button>
@@ -228,7 +228,7 @@ function AddAliasDialog({ channels, onClose, onAdd }: { channels: string[]; onCl
           <input className={`${inputCls} font-mono`} value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="sonnet" spellCheck={false} />
         </Field>
         <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-fg-3">
-          <input type="checkbox" checked={fork} onChange={(e) => setFork(e.target.checked)} className="accent-blue" />
+          <input type="checkbox" checked={fork} onChange={(e) => setFork(e.target.checked)} className="accent-accent" />
           Keep the original name available too
         </label>
       </div>
@@ -255,7 +255,7 @@ function ExcludedSection({ data, error, reload, channels }: { data: Record<strin
       {error && !data ? (
         <ErrorCard message={error} onRetry={reload} />
       ) : all.length === 0 ? (
-        <div className="card rounded-xl px-4 py-5 text-[12.5px] text-fg-4">Sign in to an account first.</div>
+        <div className="card rounded-xl px-4 py-5 text-[12.5px] text-fg-3">Sign in to an account first.</div>
       ) : (
         <div className="card divide-y divide-line overflow-hidden rounded-xl">
           {all.map((ch) => {
@@ -273,10 +273,10 @@ function ExcludedSection({ data, error, reload, channels }: { data: Record<strin
                   {providerStyle(ch).label || ch}
                 </span>
                 {list.map((p) => (
-                  <span key={p} className="flex items-center gap-1 rounded-md bg-hl/70 py-0.5 pr-1 pl-2 font-mono text-[11.5px] text-fg-2">
-                    <EyeOff size={11} className="text-fg-4" />
+                  <span key={p} className="flex items-center gap-1 rounded-md bg-well py-0.5 pr-1 pl-2 font-mono text-[11.5px] text-fg-2">
+                    <EyeOff size={11} className="text-fg-3" />
                     {p}
-                    <button aria-label={`Show ${p} again`} onClick={() => save(ch, list.filter((x) => x !== p))} className="grid size-4 cursor-pointer place-items-center rounded text-fg-4 hover:bg-hover hover:text-red">
+                    <button aria-label={`Show ${p} again`} onClick={() => save(ch, list.filter((x) => x !== p))} className="grid size-4 cursor-pointer place-items-center rounded text-fg-3 hover:bg-well hover:text-bad">
                       <X size={11} />
                     </button>
                   </span>
@@ -286,7 +286,7 @@ function ExcludedSection({ data, error, reload, channels }: { data: Record<strin
                   onChange={(e) => setDraft((d) => ({ ...d, [ch]: e.target.value }))}
                   onKeyDown={(e) => e.key === "Enter" && add()}
                   placeholder="hide a model…"
-                  className="h-7 w-40 rounded-md border border-transparent bg-transparent px-2 font-mono text-[12px] text-fg placeholder:text-fg-5 hover:border-line-2 focus:border-blue/60"
+                  className="h-7 w-40 rounded-md border border-transparent bg-transparent px-2 font-mono text-[12px] text-fg placeholder:text-fg-3 hover:border-line focus:border-accent/60"
                 />
               </div>
             );
@@ -346,13 +346,13 @@ function TestDialog({ model, models, onClose }: { model: string | null; models: 
           <textarea className={textareaCls} rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
         </Field>
         {result && (
-          <div className={clsx("rounded-lg border p-3", result.ok ? "border-line-2 bg-void/50" : "border-red/25 bg-red/[0.05]")}>
-            <div className="mb-1.5 flex items-center gap-2 text-[11.5px] text-fg-4">
-              {result.ok ? <Badge tone="green">ok</Badge> : <Badge tone="red">{result.status || "error"}</Badge>}
+          <div className={clsx("rounded-lg border p-3", result.ok ? "border-line bg-well" : "border-bad/25 bg-bad/[0.05]")}>
+            <div className="mb-1.5 flex items-center gap-2 text-[11.5px] text-fg-3">
+              {result.ok ? <Badge tone="ok">ok</Badge> : <Badge tone="bad">{result.status || "error"}</Badge>}
               {result.ms > 0 && <span className="tabular">{ms(result.ms)}</span>}
             </div>
             <Tooltip content={null}>
-              <p className={clsx("text-[13px] leading-relaxed whitespace-pre-wrap", result.ok ? "text-fg-2" : "text-red")}>{result.text || "(empty reply)"}</p>
+              <p className={clsx("text-[13px] leading-relaxed whitespace-pre-wrap", result.ok ? "text-fg-2" : "text-bad")}>{result.text || "(empty reply)"}</p>
             </Tooltip>
           </div>
         )}
