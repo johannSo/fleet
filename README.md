@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.webp" />
-    <img src="docs/readme/hero-light.webp" alt="Fleet: a control panel for the computers you run. The Overview shows six machines with live CPU, memory and disk, one of them offline with Retry and Wake buttons." width="100%" />
+    <img src="docs/readme/hero-light.webp" alt="Fleet: a control panel for the computers you run. The Overview shows six machines with live CPU, memory and disk, one of them offline with Wake and Retry buttons." width="100%" />
   </picture>
 </p>
 
@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <a href="#get-fleet"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/button-docker-dark.webp" /><img src="docs/readme/button-docker-light.webp" alt="Run it in Docker" width="259" /></picture></a>
-  <a href="panel/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/button-docs-dark.webp" /><img src="docs/readme/button-docs-light.webp" alt="Read the docs" width="228" /></picture></a>
-  <a href="docs/SERVER_AGENT.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/button-agent-dark.webp" /><img src="docs/readme/button-agent-light.webp" alt="fleet-agent" width="207" /></picture></a>
+  <a href="#get-fleet"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/button-docker-dark.webp" /><img src="docs/readme/button-docker-light.webp" alt="Run it in Docker" width="216" /></picture></a>
+  <a href="panel/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/button-docs-dark.webp" /><img src="docs/readme/button-docs-light.webp" alt="Read the docs" width="196" /></picture></a>
+  <a href="docs/SERVER_AGENT.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/button-agent-dark.webp" /><img src="docs/readme/button-agent-light.webp" alt="fleet-agent" width="174" /></picture></a>
 </p>
 
 <p align="center">
@@ -21,12 +21,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/johannSo/fleet/actions/workflows/docker.yml"><img alt="Image build" src="https://img.shields.io/github/actions/workflow/status/johannSo/fleet/docker.yml?branch=main&style=flat-square&labelColor=1a1b26&label=image&logo=docker&logoColor=7aa2f7" /></a>
-  <a href="https://github.com/johannSo/fleet/pkgs/container/fleet"><img alt="ghcr.io/johannso/fleet" src="https://img.shields.io/badge/ghcr.io-johannso%2Ffleet-7aa2f7?style=flat-square&labelColor=1a1b26" /></a>
-  <a href="https://github.com/johannSo/fleet"><img alt="GitHub stars" src="https://img.shields.io/github/stars/johannSo/fleet?style=flat-square&labelColor=1a1b26&color=bb9af7&logo=github" /></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-bb9af7?style=flat-square&labelColor=1a1b26" /></a>
-  <img alt="Next.js 16" src="https://img.shields.io/badge/next.js-16-7dcfff?style=flat-square&labelColor=1a1b26&logo=nextdotjs&logoColor=c0caf5" />
-  <img alt="Go agent" src="https://img.shields.io/badge/agent-go-7dcfff?style=flat-square&labelColor=1a1b26&logo=go&logoColor=c0caf5" />
+  <a href="https://github.com/johannSo/fleet/actions/workflows/docker.yml"><img alt="Image build" src="https://img.shields.io/github/actions/workflow/status/johannSo/fleet/docker.yml?branch=main&style=flat-square&labelColor=0a0a0b&label=image&logo=docker&logoColor=f4f4f5" /></a>
+  <a href="https://github.com/johannSo/fleet/pkgs/container/fleet"><img alt="ghcr.io/johannso/fleet" src="https://img.shields.io/badge/ghcr.io-johannso%2Ffleet-3f3f46?style=flat-square&labelColor=0a0a0b" /></a>
+  <a href="https://github.com/johannSo/fleet"><img alt="GitHub stars" src="https://img.shields.io/github/stars/johannSo/fleet?style=flat-square&labelColor=0a0a0b&color=3f3f46&logo=github&logoColor=f4f4f5" /></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3f3f46?style=flat-square&labelColor=0a0a0b" /></a>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/next.js-16-3f3f46?style=flat-square&labelColor=0a0a0b&logo=nextdotjs&logoColor=f4f4f5" />
+  <img alt="Go agent" src="https://img.shields.io/badge/agent-go-3f3f46?style=flat-square&labelColor=0a0a0b&logo=go&logoColor=f4f4f5" />
   <img alt="Theme: black and white plus one accent" src="https://img.shields.io/badge/theme-mono_%2B_accent-2f6bff?style=flat-square&labelColor=0a0a0b" />
 </p>
 
@@ -35,7 +35,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-glance-dark.webp" />
-    <img src="docs/readme/heading-glance-light.webp" alt="Health and action, side by side" width="731" />
+    <img src="docs/readme/heading-glance-light.webp" alt="Health and action, side by side" width="713" />
   </picture>
 </p>
 
@@ -43,35 +43,35 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/shot-overview-dark.webp" />
-  <img src="docs/readme/shot-overview-light.webp" alt="Screenshot of the Overview: totals for machines online, CPU, memory, storage, pending updates and what needs attention, a live card for the laptop, and two offline machines with Retry, Wake and Copy ssh." width="100%" />
+  <img src="docs/readme/shot-overview-light.webp" alt="Screenshot of the Overview: totals for machines online, CPU, memory and storage, a live card for the home server, and a Needs attention list with 16 updates, a Raspberry Pi that needs a reboot and an offline laptop with Wake." width="100%" />
 </picture>
 
 <p align="center">The Overview puts what needs attention first. An offline machine gets Retry,<br />Wake-on-LAN and a copyable ssh command, not an alarm.</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/shot-node-dark.webp" />
-  <img src="docs/readme/shot-node-light.webp" alt="Screenshot of a machine's page: model and OS, Open shell, Update, Run command and Reboot buttons, live CPU, memory and network charts, vitals and system details." width="100%" />
+  <img src="docs/readme/shot-node-light.webp" alt="Screenshot of a machine's page: model, OS and addresses, Run command, Update and Reboot buttons, live CPU, memory and network charts, vitals and system details." width="100%" />
 </picture>
 
 <p align="center">Each machine's page has live charts, vitals and indexed hardware,<br />with updates, commands and reboot one click away.</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/shot-terminal-dark.webp" />
-  <img src="docs/readme/shot-terminal-light.webp" alt="Screenshot of the terminal dock open under a machine's page, with two shell tabs and the output of uptime, df and free." width="100%" />
+  <img src="docs/readme/shot-terminal-light.webp" alt="Screenshot of the terminal dock open under a machine's page, with an uptime tab and a disk usage tab showing the output of df." width="100%" />
 </picture>
 
 <p align="center">Every action runs in a real terminal tab you can watch and answer.<br />Sessions keep running on the server, so a reload reattaches with scrollback.</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/shot-dialogs-dark.webp" />
-  <img src="docs/readme/shot-dialogs-light.webp" alt="Screenshots of the Update dialog listing 243 packages with old and new versions and the detected yay -Syu command, and the command palette with machines, Open shell and actions." width="100%" />
+  <img src="docs/readme/shot-dialogs-light.webp" alt="Screenshots of the Update dialog listing 12 packages with old and new versions and the detected yay -Syu command, and the command palette with machines and actions." width="100%" />
 </picture>
 
 <p align="center">Updates use the right tool for each OS and show what's coming before they start.<br /><kbd>Ctrl</kbd>+<kbd>K</kbd> jumps to any machine and runs any action.</p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/shot-phones-dark.webp" />
-  <img src="docs/readme/shot-phones-light.webp" alt="Two phone screenshots: the Overview with an offline machine and a Wake button, and a machine's page with Shell, Update, Run and Power buttons." width="100%" />
+  <img src="docs/readme/shot-phones-light.webp" alt="Two phone screenshots: the Overview with pending updates and a machine that needs a reboot, and a machine's page with Run, Update and Power buttons." width="100%" />
 </picture>
 
 <p align="center">The phone is not a read-only view. Install it as an app, pair by scanning a code,<br />and act on any machine from the couch.</p>
@@ -81,7 +81,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-everything-dark.webp" />
-    <img src="docs/readme/heading-everything-light.webp" alt="One panel, every job" width="488" />
+    <img src="docs/readme/heading-everything-light.webp" alt="One panel, every job" width="482" />
   </picture>
 </p>
 
@@ -104,6 +104,10 @@
     <td><strong>Command palette.</strong><br /><kbd>Ctrl</kbd>+<kbd>K</kbd> jumps to any machine and runs any action. <kbd>Ctrl</kbd>+<kbd>`</kbd> toggles the terminal.</td>
     <td><strong>An activity log of everything.</strong><br />Every terminal session, action and sign-in, with who started it, its exit code and the full output.</td>
   </tr>
+  <tr>
+    <td><strong>Light, dark, one accent.</strong><br />Black and white plus the accent colour you pick: blue, green, orange, violet, pink or mono. Saved per device.</td>
+    <td><strong>A map of your network.</strong><br />Your machines grouped by subnet, with their addresses, behind the gateway or out on the internet.</td>
+  </tr>
 </table>
 
 <p align="center">
@@ -115,7 +119,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-network-dark.webp" />
-    <img src="docs/readme/heading-network-light.webp" alt="Your network, your rules" width="592" />
+    <img src="docs/readme/heading-network-light.webp" alt="Your network, your rules" width="576" />
   </picture>
 </p>
 
@@ -137,7 +141,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-hood-dark.webp" />
-    <img src="docs/readme/heading-hood-light.webp" alt="Under the hood" width="373" />
+    <img src="docs/readme/heading-hood-light.webp" alt="Under the hood" width="364" />
   </picture>
 </p>
 
@@ -157,8 +161,8 @@ flowchart LR
   machines --- agent
   panel --> proxy
   panel --> ch
-  classDef accent fill:#283457,stroke:#7aa2f7,color:#c0caf5
-  classDef node fill:#1a1b26,stroke:#bb9af7,color:#c0caf5
+  classDef accent fill:#2f6bff,stroke:#2f6bff,color:#ffffff
+  classDef node fill:#0a0a0b,stroke:#3f3f46,color:#f4f4f5
 ```
 
 - **The inventory is the truth.** It lives in the panel's SQLite database. The Claude skill reads it there and never keep a second copy.
@@ -182,7 +186,7 @@ flowchart LR
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-answers-dark.webp" />
-    <img src="docs/readme/heading-answers-light.webp" alt="Straight answers" width="420" />
+    <img src="docs/readme/heading-answers-light.webp" alt="Straight answers" width="404" />
   </picture>
 </p>
 
@@ -225,7 +229,7 @@ Use Tailscale, or `ssh -L 4747:localhost:4747 <panel machine>`. Don't port-forwa
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-get-dark.webp" />
-    <img src="docs/readme/heading-get-light.webp" alt="Get Fleet" width="222" />
+    <img src="docs/readme/heading-get-light.webp" alt="Get Fleet" width="219" />
   </picture>
 </p>
 
@@ -283,7 +287,7 @@ Turn on linger (`sudo loginctl enable-linger $USER`) so it runs without anyone l
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/heading-build-dark.webp" />
-    <img src="docs/readme/heading-build-light.webp" alt="Hack on it" width="240" />
+    <img src="docs/readme/heading-build-light.webp" alt="Hack on it" width="236" />
   </picture>
 </p>
 
@@ -294,5 +298,5 @@ Turn on linger (`sudo loginctl enable-linger $USER`) so it runs without anyone l
 </p>
 
 <p align="center">
-  <sub>Copyright 2026 JoSo · <a href="LICENSE">MIT License</a><br />CLIProxyAPI is a submodule under its own license. Colors from <a href="https://github.com/folke/tokyonight.nvim">tokyonight.nvim</a>.</sub>
+  <sub>Copyright 2026 JoSo · <a href="LICENSE">MIT License</a><br />CLIProxyAPI is a submodule under its own license. Set in <a href="https://github.com/vercel/geist-font">Geist</a>. Provider logos from <a href="https://github.com/lobehub/lobe-icons">Lobe Icons</a>; they are trademarks of their owners.</sub>
 </p>

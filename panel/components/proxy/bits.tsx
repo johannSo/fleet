@@ -4,46 +4,63 @@ import clsx from "clsx";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { HoldButton, Modal } from "../ui";
+import { PROVIDER_LOGOS, type ProviderLogo } from "./provider-logos";
 
-/** Providers are told apart by name and mark, in ink: the accent stays for actions and charts. */
-const PROVIDER_STYLE: Record<string, { label: string; mark: string }> = {
-  claude: { label: "Claude", mark: "C" },
-  anthropic: { label: "Claude", mark: "C" },
-  codex: { label: "Codex", mark: "X" },
-  openai: { label: "OpenAI", mark: "O" },
+/**
+ * Providers are told apart by name and logo, in ink: the accent stays for actions and charts.
+ * `mark` is the letter shown for providers without a logo.
+ */
+const PROVIDER_STYLE: Record<string, { label: string; logo?: ProviderLogo; mark?: string }> = {
+  claude: { label: "Claude", logo: "claude" },
+  anthropic: { label: "Claude", logo: "claude" },
+  codex: { label: "Codex", logo: "codex" },
+  openai: { label: "OpenAI", logo: "openai" },
   "openai-compatibility": { label: "OpenAI-compatible", mark: "⇄" },
-  gemini: { label: "Gemini", mark: "G" },
-  "gemini-cli": { label: "Gemini CLI", mark: "G" },
-  vertex: { label: "Vertex", mark: "V" },
-  aistudio: { label: "AI Studio", mark: "A" },
-  antigravity: { label: "Antigravity", mark: "◆" },
-  xai: { label: "Grok", mark: "𝕏" },
-  kimi: { label: "Kimi", mark: "K" },
-  "kimi-ai": { label: "Kimi", mark: "K" },
-  devin: { label: "Devin", mark: "D" },
-  meta: { label: "Meta AI", mark: "M" },
-  qwen: { label: "Qwen", mark: "Q" },
+  gemini: { label: "Gemini", logo: "gemini" },
+  google: { label: "Google", logo: "gemini" },
+  "gemini-cli": { label: "Gemini CLI", logo: "geminicli" },
+  vertex: { label: "Vertex", logo: "vertexai" },
+  aistudio: { label: "AI Studio", logo: "aistudio" },
+  antigravity: { label: "Antigravity", logo: "antigravity" },
+  xai: { label: "Grok", logo: "grok" },
+  kimi: { label: "Kimi", logo: "kimi" },
+  "kimi-ai": { label: "Kimi", logo: "kimi" },
+  moonshot: { label: "Kimi", logo: "kimi" },
+  devin: { label: "Devin", logo: "devin" },
+  meta: { label: "Meta AI", logo: "meta" },
+  qwen: { label: "Qwen", logo: "qwen" },
   iflow: { label: "iFlow", mark: "i" },
 };
-const FALLBACK = { label: "", mark: "?" };
 
-export function providerStyle(id: string | null | undefined): { label: string; mark: string; text: string } {
+export function providerStyle(id: string | null | undefined): { label: string; logo?: ProviderLogo; mark?: string; text: string } {
   const key = (id ?? "").toLowerCase();
   // CPA names OpenAI-compatible upstreams "openai-compatible-<name>"
   if (key.startsWith("openai-compatible-")) return { ...PROVIDER_STYLE["openai-compatibility"], label: key.slice("openai-compatible-".length), text: "text-fg" };
   const s = PROVIDER_STYLE[key];
-  return s ? { ...s, text: "text-fg" } : { ...FALLBACK, label: id ?? "Unknown", mark: (id ?? "?").slice(0, 1).toUpperCase(), text: "text-fg" };
+  return s ? { ...s, text: "text-fg" } : { label: id ?? "Unknown", mark: (id ?? "?").slice(0, 1).toUpperCase(), text: "text-fg" };
 }
 
+/** A provider's logo in a round tile. Small ones (16px rows) drop the tile, so the logo stays readable. */
 export function ProviderMark({ provider, size = 30 }: { provider: string | null | undefined; size?: number }) {
   const s = providerStyle(provider);
+  const bare = !!s.logo && size < 20;
+  const glyph = bare ? size - 2 : Math.round(size * 0.6);
   return (
     <span
-      className="tile font-semibold text-fg"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.45) }}
+      className={clsx("font-semibold", bare ? "grid shrink-0 place-items-center" : "tile")}
+      // Inline colour: .tile sets its own and would win over a text-fg class.
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.45), color: "var(--color-fg)" }}
       aria-hidden
     >
-      {s.mark}
+      {s.logo ? (
+        <svg width={glyph} height={glyph} viewBox="0 0 24 24" fill="currentColor" fillRule="evenodd" clipRule="evenodd">
+          {PROVIDER_LOGOS[s.logo].map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </svg>
+      ) : (
+        s.mark
+      )}
     </span>
   );
 }
