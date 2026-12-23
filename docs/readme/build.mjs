@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Renders the README's images (docs/readme/*.webp) in Tokyo Night (dark) and Tokyo Night Day (light).
+// Renders the README's images (docs/readme/*.webp) in the panel's light and dark themes.
 //
-//   node docs/readme/build.mjs
+//   node docs/readme/build.mjs [name…]
 //
-// Needs rsvg-convert (librsvg), ImageMagick (`magick`) and cwebp on PATH, and the panel's fonts,
-// Inter / Inter Display and JetBrains Mono, installed or reachable through FONTCONFIG_FILE.
+// Needs rsvg-convert (librsvg) and ImageMagick (`magick`, with WebP) on PATH, and the panel's fonts,
+// Geist and Geist Mono, installed or reachable through FONTCONFIG_FILE.
 // The hero is a mock-up with made-up machines. The shot-* images frame the real screenshots in
-// screenshots/, taken from a development panel with a made-up inventory.
+// screenshots/ (one per theme), taken from a development panel with a made-up inventory.
 import { mkdtempSync, writeFileSync, rmSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -16,289 +16,217 @@ import { fileURLToPath } from "node:url";
 const OUT = dirname(fileURLToPath(import.meta.url));
 const SCALE = 2;
 
-// folke/tokyonight.nvim: night (as in panel/app/globals.css) and day.
+// The tokens from panel/app/globals.css, with the default (blue) accent. `stage` is the backdrop
+// behind an illustration: the well colour in light, near-black in dark.
 const THEMES = {
-  dark: {
-    page: "#16161e", bg: "#1a1b26", raised: "#1f2335", hover: "#24283b", hl: "#292e42", sel: "#283457",
-    line: "#2a2e44", line3: "#3b4261", fg: "#c0caf5", fg2: "#a9b1d6", fg4: "#8088b0", fg5: "#646d96", fg6: "#414868",
-    blue: "#7aa2f7", cyan: "#7dcfff", magenta: "#bb9af7", green: "#9ece6a", yellow: "#e0af68",
-    orange: "#ff9e64", red: "#f7768e", teal: "#73daca", onAccent: "#16161e", glow: 0.22,
-  },
   light: {
-    page: "#d0d5e3", bg: "#e1e2e7", raised: "#e9e9ed", hover: "#dfe1ea", hl: "#d5d8e4", sel: "#b7c1e3",
-    line: "#c4c8da", line3: "#a8aecb", fg: "#3760bf", fg2: "#6172b0", fg4: "#7b84ad", fg5: "#8990b3", fg6: "#a8aecb",
-    blue: "#2e7de9", cyan: "#007197", magenta: "#9854f1", green: "#587539", yellow: "#8c6c3e",
-    orange: "#b15c00", red: "#f52a65", teal: "#118c74", onAccent: "#ffffff", glow: 0.16,
+    name: "light", stage: "#f4f4f5", chrome: "#0a0a0b", chromeRaised: "#1a1a1d", chromeLine: "#26262a", chromeFg: "#f4f4f5", chromeFg3: "#8b8b94",
+    paper: "#ffffff", well: "#f4f4f5", well2: "#eaeaec", line: "#e6e6e9", lineStrong: "#d4d4d8",
+    fg: "#0a0a0b", fg2: "#3f3f46", fg3: "#6b6b74", fg4: "#a1a1aa",
+    accent: "#2f6bff", accentInk: "#ffffff", accentSoft: "#eaf0ff", ok: "#16a34a", warn: "#d97706", bad: "#dc2626", shadow: 0.1,
+  },
+  dark: {
+    name: "dark", stage: "#101012", chrome: "#000000", chromeRaised: "#141416", chromeLine: "#1f1f22", chromeFg: "#f4f4f5", chromeFg3: "#8b8b94",
+    paper: "#121214", well: "#1a1a1d", well2: "#232326", line: "#26262a", lineStrong: "#34343a",
+    fg: "#f4f4f5", fg2: "#d4d4d8", fg3: "#a1a1aa", fg4: "#6b6b74",
+    accent: "#4d82ff", accentInk: "#ffffff", accentSoft: "#16213d", ok: "#22c55e", warn: "#f59e0b", bad: "#f05252", shadow: 0.5,
   },
 };
 
-const SANS = "Inter, sans-serif";
-const DISPLAY = "'Inter Display', Inter, sans-serif";
-const MONO = "'JetBrains Mono', monospace";
+const SANS = "Geist, sans-serif";
+const MONO = "'Geist Mono', monospace";
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // ---------- primitives ----------
 
-const text = (x, y, s, { size = 14, fill, font = SANS, weight = 400, anchor = "start", opacity, ls } = {}) =>
-  `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${opacity ? ` opacity="${opacity}"` : ""}${ls ? ` letter-spacing="${ls}"` : ""}>${s}</text>`;
+const text = (x, y, s, { size = 14, fill, font = SANS, weight = 400, anchor = "start", ls } = {}) =>
+  `<text x="${x}" y="${y}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}"${ls ? ` letter-spacing="${ls}"` : ""}>${esc(s)}</text>`;
 const rect = (x, y, w, h, { rx = 0, fill = "none", stroke, sw = 1, opacity } = {}) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${sw}"` : ""}${opacity ? ` opacity="${opacity}"` : ""}/>`;
 const circle = (cx, cy, r, fill, extra = "") => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" ${extra}/>`;
 
-function defs(t, w, h) {
-  return `<defs>
-    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.blue}"/><stop offset="1" stop-color="${t.magenta}"/></linearGradient>
-    <radialGradient id="glowA" cx="0.18" cy="0.0" r="0.75"><stop offset="0" stop-color="${t.blue}" stop-opacity="${t.glow}"/><stop offset="1" stop-color="${t.blue}" stop-opacity="0"/></radialGradient>
-    <radialGradient id="glowB" cx="0.9" cy="0.15" r="0.6"><stop offset="0" stop-color="${t.magenta}" stop-opacity="${t.glow * 0.8}"/><stop offset="1" stop-color="${t.magenta}" stop-opacity="0"/></radialGradient>
-    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.blue}" stop-opacity=".45"/><stop offset="0.5" stop-color="${t.line3}" stop-opacity=".5"/><stop offset="1" stop-color="${t.magenta}" stop-opacity=".35"/></linearGradient>
-    <linearGradient id="fadeDown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.page}" stop-opacity="0"/><stop offset="1" stop-color="${t.page}" stop-opacity="1"/></linearGradient>
-    <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.blue}" stop-opacity=".35"/><stop offset="1" stop-color="${t.blue}" stop-opacity="0"/></linearGradient>
-    <linearGradient id="sparkM" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.magenta}" stop-opacity=".35"/><stop offset="1" stop-color="${t.magenta}" stop-opacity="0"/></linearGradient>
-    <linearGradient id="sparkG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.teal}" stop-opacity=".35"/><stop offset="1" stop-color="${t.teal}" stop-opacity="0"/></linearGradient>
-    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="${t.fg6}" opacity=".35"/></pattern>
-    <clipPath id="card"><rect width="${w}" height="${h}" rx="24"/></clipPath>
+// A bordered box whose 1px line sits inside its edge.
+const box = (x, y, w, h, rx, fill, line) => rect(x + 0.5, y + 0.5, w - 1, h - 1, { rx: rx - 0.5, fill, stroke: line });
+
+const defs = (t, w, h) => `<defs>
+    <clipPath id="stage"><rect width="${w}" height="${h}" rx="24"/></clipPath>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="18"/></filter>
   </defs>`;
-}
+
+const shadow = (t, x, y, w, h, rx) => `<g filter="url(#soft)">${rect(x, y + 16, w, h, { rx, fill: "#000", opacity: t.shadow })}</g>`;
 
 // The rounded backdrop every illustration sits on.
-function backdrop(t, w, h) {
-  return `<g clip-path="url(#card)">
-    ${rect(0, 0, w, h, { fill: t.page })}
-    ${rect(0, 0, w, h, { fill: "url(#dots)" })}
-    ${rect(0, 0, w, h, { fill: "url(#glowA)" })}
-    ${rect(0, 0, w, h, { fill: "url(#glowB)" })}
-  </g>
-  ${rect(0.75, 0.75, w - 1.5, h - 1.5, { rx: 23.25, stroke: "url(#edge)", sw: 1.5 })}`;
-}
+const backdrop = (t, w, h) => box(0, 0, w, h, 24, t.stage, t.line);
 
-// The panel's icon: a `>_` prompt in the accent gradient.
-function logo(t, x, y, size) {
-  const k = size / 512;
-  return `<g transform="translate(${x} ${y}) scale(${k})">
-    <rect x="16" y="16" width="480" height="480" rx="112" fill="${t.raised}"/>
-    <rect x="17.5" y="17.5" width="477" height="477" rx="110.5" fill="none" stroke="url(#edge)" stroke-width="6"/>
-    <path d="M160 176 L240 256 L160 336" fill="none" stroke="url(#accent)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M276 336 H360" stroke="${t.cyan}" stroke-width="44" stroke-linecap="round"/>
+// The panel's `>_` mark (panel/components/fleet-mark.tsx).
+function mark(t, x, y, size, on = "paper") {
+  const [tile, chevron] = on === "chrome" ? [t.chromeFg, t.chrome] : [t.fg, t.paper];
+  return `<g transform="translate(${x} ${y}) scale(${size / 32})">
+    <rect width="32" height="32" rx="9" fill="${tile}"/>
+    <path d="M10 11l5 5-5 5" fill="none" stroke="${chevron}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M17.5 21.5h5.5" stroke="${t.accent}" stroke-width="2.6" stroke-linecap="round"/>
   </g>`;
 }
 
-function windowFrame(t, x, y, w, h, title) {
-  return `<g>
-    ${rect(x, y + 6, w, h, { rx: 14, fill: "#000", opacity: t === THEMES.dark ? 0.35 : 0.08 })}
-    ${rect(x, y, w, h, { rx: 14, fill: t.bg, stroke: t.line3, sw: 1 })}
-    <path d="M${x} ${y + 14} a14 14 0 0 1 14 -14 h${w - 28} a14 14 0 0 1 14 14 v26 h-${w} z" fill="${t.raised}"/>
-    <line x1="${x}" y1="${y + 40}" x2="${x + w}" y2="${y + 40}" stroke="${t.line}"/>
-    ${circle(x + 20, y + 20, 5.5, t.red)}${circle(x + 38, y + 20, 5.5, t.yellow)}${circle(x + 56, y + 20, 5.5, t.green)}
-    ${title ? rect(x + w / 2 - 130, y + 9, 260, 22, { rx: 7, fill: t.bg, stroke: t.line }) + text(x + w / 2, y + 24.5, esc(title), { size: 11.5, fill: t.fg4, font: MONO, anchor: "middle" }) : ""}
-  </g>`;
-}
+// ---------- hero ----------
 
-// Deterministic wiggle for sparklines.
-function series(seed, n, base, amp) {
-  let s = seed;
-  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
-  const out = [];
-  let v = base;
-  for (let i = 0; i < n; i++) {
-    v += (rnd() - 0.5) * amp;
-    v = Math.max(0.06, Math.min(0.94, v * 0.85 + base * 0.15));
-    out.push(v);
-  }
-  return out;
-}
-function sparkline(x, y, w, h, vals, stroke, fillId) {
-  const pts = vals.map((v, i) => [x + (i * w) / (vals.length - 1), y + h - v * h]);
-  const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
-  return `<path d="${line} L${x + w} ${y + h} L${x} ${y + h} Z" fill="url(#${fillId})"/><path d="${line}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>`;
-}
-
-function pill(t, x, y, label, color, { mono = false, size = 10.5 } = {}) {
-  const w = label.length * (mono ? 6.6 : 6.2) + 16;
-  return {
-    w,
-    svg: `${rect(x, y, w, 20, { rx: 10, fill: color, opacity: 0.14 })}${rect(x + 0.5, y + 0.5, w - 1, 19, { rx: 9.5, stroke: color, sw: 1, opacity: 0.45 })}${text(x + w / 2, y + 14, esc(label), { size, fill: color, anchor: "middle", weight: 600, font: mono ? MONO : SANS })}`,
-  };
-}
-
-function bar(t, x, y, w, label, pct, color) {
-  return `${text(x, y, label, { size: 10.5, fill: t.fg4, font: MONO })}
-    ${rect(x + 40, y - 7, w - 82, 6, { rx: 3, fill: t.hl })}
-    ${rect(x + 40, y - 7, Math.max(6, (w - 82) * pct), 6, { rx: 3, fill: color })}
-    ${text(x + w, y, `${Math.round(pct * 100)}%`, { size: 10.5, fill: t.fg2, font: MONO, anchor: "end" })}`;
-}
-
-function machineCard(t, x, y, w, h, m) {
-  const online = !m.offline;
-  let s = rect(x, y, w, h, { rx: 12, fill: t.raised, stroke: t.line, sw: 1 });
-  s += circle(x + 20, y + 24, 4.5, online ? t.green : t.fg5);
-  if (online) s += `<circle cx="${x + 20}" cy="${y + 24}" r="8" fill="none" stroke="${t.green}" stroke-opacity=".3" stroke-width="2"/>`;
-  s += text(x + 34, y + 28.5, esc(m.name), { size: 14, fill: online ? t.fg : t.fg4, weight: 600 });
-  s += text(x + 20, y + 48, esc(m.os), { size: 10.5, fill: t.fg5, font: MONO });
-  let px = x + w - 16;
-  for (const p of (m.pills || []).slice().reverse()) {
-    const pl = pill(t, 0, 0, p[0], t[p[1]]);
-    px -= pl.w;
-    s += `<g transform="translate(${px} ${y + 14})">${pl.svg}</g>`;
-    px -= 6;
-  }
-  if (online) {
-    s += bar(t, x + 20, y + 74, w - 40, "cpu", m.cpu, t.blue);
-    s += bar(t, x + 20, y + 94, w - 40, "mem", m.mem, t.magenta);
-    s += bar(t, x + 20, y + 114, w - 40, "disk", m.disk, m.disk > 0.85 ? t.orange : t.teal);
-    s += sparkline(x + 1, y + h - 38, w - 2, 30, series(m.seed, 28, m.cpu, 0.35), t.blue, "spark");
-    s += text(x + w - 16, y + 48, esc(m.up), { size: 10.5, fill: t.fg5, font: MONO, anchor: "end" });
-  } else {
-    s += text(x + 20, y + 78, "offline · last seen 2h ago", { size: 11.5, fill: t.fg4 });
-    s += rect(x + 20, y + 92, 64, 26, { rx: 7, fill: t.hover, stroke: t.line3 }) + text(x + 52, y + 109, "Retry", { size: 11.5, fill: t.fg2, anchor: "middle", weight: 500 });
-    s += rect(x + 92, y + 92, 64, 26, { rx: 7, fill: t.blue, opacity: 0.16 }) + rect(x + 92.5, y + 92.5, 63, 25, { rx: 6.5, stroke: t.blue, opacity: 0.5 }) + text(x + 124, y + 109, "Wake", { size: 11.5, fill: t.blue, anchor: "middle", weight: 600 });
-    s += rect(x + 20, y + h - 36, w - 40, 24, { rx: 6, fill: t.bg, stroke: t.line }) + text(x + 30, y + h - 19.5, esc(m.ssh), { size: 10.5, fill: t.fg2, font: MONO });
-    s += text(x + w - 30, y + h - 19.5, "⧉", { size: 11, fill: t.fg5, anchor: "end" });
-  }
-  return s;
-}
+// lucide icons (24×24), as in panel/components/node-icon.tsx and the sidebar.
+const ICONS = {
+  desktop: `<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>`,
+  laptop: `<path d="M18 5a2 2 0 0 1 2 2v8.5a2 2 0 0 0 .2.9l1.1 2.2a1 1 0 0 1-.9 1.4H3.6a1 1 0 0 1-.9-1.4l1.1-2.2a2 2 0 0 0 .2-.9V7a2 2 0 0 1 2-2z"/><path d="M20 16H4"/>`,
+  board: `<rect width="18" height="18" x="3" y="3" rx="2"/><rect width="8" height="8" x="8" y="8" rx="1"/>`,
+  cloud: `<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"/>`,
+  drive: `<path d="M22 12H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1zM6 16h0M10 16h0"/>`,
+  grid: `<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>`,
+  globe: `<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>`,
+  sparkles: `<path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3z"/>`,
+  puzzle: `<path d="M4 7h4a2.5 2.5 0 1 1 5 0h4v4a2.5 2.5 0 1 1 0 5v4H4z"/>`,
+  activity: `<path d="M22 12h-2.5a2 2 0 0 0-1.9 1.5l-2.4 8.3a.25.25 0 0 1-.4 0L9.2 2.2a.25.25 0 0 0-.4 0l-2.4 8.3A2 2 0 0 1 4.5 12H2"/>`,
+};
+const icon = (name, x, y, size, stroke, sw = 2) =>
+  `<g transform="translate(${x} ${y}) scale(${size / 24})" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</g>`;
 
 const MACHINES = [
-  { name: "homeserver", os: "Debian 13 · 6.12 · x86_64", cpu: 0.18, mem: 0.46, disk: 0.62, seed: 7, up: "up 41d", pills: [["panel", "cyan"]] },
-  { name: "workstation", os: "Arch Linux · 6.17 · x86_64", cpu: 0.57, mem: 0.71, disk: 0.48, seed: 21, up: "up 3d", pills: [["12 updates", "yellow"]] },
-  { name: "thinkpad", os: "Fedora 43 · laptop", offline: true, ssh: "ssh me@thinkpad.local" },
-  { name: "rpi-5", os: "Raspberry Pi OS · aarch64", cpu: 0.31, mem: 0.38, disk: 0.91, seed: 3, up: "up 9d", pills: [["reboot", "orange"]] },
-  { name: "vps-fra1", os: "Ubuntu 24.04 · 2 vCPU", cpu: 0.09, mem: 0.52, disk: 0.34, seed: 11, up: "up 128d", pills: [["agent", "magenta"]] },
-  { name: "nas", os: "Debian 12 · 4 disks", cpu: 0.04, mem: 0.22, disk: 0.77, seed: 5, up: "up 63d" },
+  { name: "homeserver", icon: "desktop", os: "Debian 13", cpu: 0.18, mem: 0.46, disk: 0.62, up: "42d 3h", temp: "47°C", count: 4 },
+  { name: "workstation", icon: "desktop", os: "Arch Linux", cpu: 0.57, mem: 0.41, disk: 0.48, up: "3d 5h", temp: "58°C", count: 12 },
+  { name: "thinkpad", icon: "laptop", os: "Fedora 43", offline: true, ssh: "ssh me@192.168.1.31" },
+  { name: "rpi-5", icon: "board", os: "Raspberry Pi OS", cpu: 0.11, mem: 0.38, disk: 0.57, up: "9d 2h", temp: "52°C" },
+  { name: "vps-fra1", icon: "cloud", os: "Ubuntu 24.04", cpu: 0.09, mem: 0.52, disk: 0.34, up: "128d", temp: "2 vCPU" },
+  { name: "nas", icon: "drive", os: "Debian 12", cpu: 0.06, mem: 0.22, disk: 0.91, up: "63d 7h", temp: "41°C" },
 ];
 
-function sidebar(t, x, y, h, active) {
-  const items = ["Overview", "Machines", "Activity", "AI proxy", "Claude skill"];
-  let s = rect(x, y, 188, h, { fill: t.bg });
-  s += `<line x1="${x + 188}" y1="${y}" x2="${x + 188}" y2="${y + h}" stroke="${t.line}"/>`;
-  s += logo(t, x + 18, y + 18, 26) + text(x + 52, y + 36, "fleet", { size: 15, fill: t.fg, font: MONO, weight: 700 });
-  items.forEach((it, i) => {
-    const iy = y + 70 + i * 34;
-    if (it === active) s += rect(x + 10, iy - 17, 168, 28, { rx: 7, fill: t.sel });
-    s += rect(x + 22, iy - 8, 10, 10, { rx: 3, fill: "none", stroke: it === active ? t.blue : t.fg5, sw: 1.5 });
-    s += text(x + 42, iy + 1.5, it, { size: 12.5, fill: it === active ? t.fg : t.fg4, weight: it === active ? 600 : 400 });
-  });
-  s += rect(x + 12, y + 290, 164, 30, { rx: 7, fill: t.raised, stroke: t.line });
-  s += text(x + 24, y + 309.5, "Search", { size: 12, fill: t.fg5 }) + rect(x + 126, y + 297, 40, 16, { rx: 4, fill: t.hl }) + text(x + 146, y + 308.5, "⌃K", { size: 10, fill: t.fg4, anchor: "middle", font: MONO });
+function pillButton(t, x, y, w, label, { fill = t.paper, fg = t.fg, line = t.lineStrong } = {}) {
+  return box(x, y, w, 28, 14, fill, line) + text(x + w / 2, y + 18.2, label, { size: 11.5, fill: fg, weight: 500, anchor: "middle" });
+}
+
+// The bubbly card: a small header on top, the content pressed into a well 6px in from the edge.
+function machineCard(t, x, y, w, h, m) {
+  const on = !m.offline;
+  let s = box(x, y, w, h, 18, t.paper, t.line);
+  s += circle(x + 29, y + 29, 14.5, t.well, `stroke="${t.line}"`) + icon(m.icon, x + 22.5, y + 22.5, 13, t.fg2);
+  s += text(x + 52, y + 27, m.name, { size: 13.5, fill: on ? t.fg : t.fg3, font: MONO, weight: 600 });
+  s += text(x + 52, y + 42, m.os, { size: 10.5, fill: t.fg3 });
+  const label = on ? "Online" : "Offline", pw = on ? 58 : 59, color = on ? t.ok : t.fg3;
+  s += rect(x + w - pw - 14, y + 18, pw, 20, { rx: 10, fill: color, opacity: 0.13 }) + circle(x + w - pw - 3, y + 28, 2.8, on ? t.ok : t.bad) + text(x + w - pw + 4, y + 31.8, label, { size: 10.5, fill: color, weight: 500 });
+  const wx = x + 7, wy = y + 55, ww = w - 14, wh = h - 62;
+  s += box(wx, wy, ww, wh, 12, t.well, t.line);
+  if (!on) {
+    s += text(wx + 14, wy + 26, "Unreachable · last seen 2h ago", { size: 11.5, fill: t.fg2 });
+    s += pillButton(t, wx + 12, wy + 40, 62, "Wake", { fill: t.accent, fg: t.accentInk, line: t.accent }) + pillButton(t, wx + 80, wy + 40, 62, "Retry");
+    s += text(wx + 14, wy + wh - 14, m.ssh, { size: 10.5, fill: t.fg3, font: MONO });
+    return s;
+  }
+  const cw = ww / 3;
+  for (const [i, [l, v]] of [["CPU", m.cpu], ["Memory", m.mem], ["Disk /", m.disk]].entries()) {
+    const cx = wx + i * cw;
+    if (i) s += `<path d="M${cx} ${wy + 1}v${wh - 33}" stroke="${t.line}"/>`;
+    s += text(cx + 12, wy + 20, l, { size: 10.5, fill: t.fg2 });
+    s += text(cx + 12, wy + 43, `${Math.round(v * 100)}%`, { size: 19, fill: t.fg, weight: 600, ls: -0.6 });
+    s += rect(cx + 12, wy + 54, cw - 24, 4, { rx: 2, fill: t.well2 }) + rect(cx + 12, wy + 54, Math.max(4, (cw - 24) * v), 4, { rx: 2, fill: v >= 0.9 ? t.bad : v >= 0.8 ? t.warn : t.accent });
+  }
+  s += `<path d="M${wx + 1} ${wy + wh - 32}h${ww - 2}" stroke="${t.line}"/>`;
+  s += `<text x="${wx + 12}" y="${wy + wh - 12}" font-family="${SANS}" font-size="10.5" fill="${t.fg3}" xml:space="preserve">up <tspan fill="${t.fg}" font-weight="500">${m.up}</tspan>    <tspan fill="${t.fg}" font-weight="500">${m.temp}</tspan></text>`;
   return s;
 }
 
-// ---------- images ----------
+function sidebar(t, x, y) {
+  let s = mark(t, x + 16, y + 16, 26, "chrome") + text(x + 52, y + 34, "Fleet", { size: 14, fill: t.chromeFg, weight: 600 });
+  const items = [["Overview", "grid"], ["Network", "globe"], ["AI proxy", "sparkles"], ["Claude skill", "puzzle"], ["Activity", "activity"]];
+  items.forEach(([label, ic], i) => {
+    const iy = y + 62 + i * 33;
+    if (!i) s += rect(x + 10, iy, 172, 30, { rx: 9, fill: t.chromeRaised });
+    s += icon(ic, x + 21, iy + 8, 14, i ? t.chromeFg3 : t.chromeFg) + text(x + 45, iy + 19.5, label, { size: 12.5, fill: i ? t.chromeFg3 : t.chromeFg, weight: 500 });
+  });
+  s += text(x + 20, y + 254, "MACHINES", { size: 9.5, fill: t.chromeFg3, weight: 600, ls: 0.9 }) + text(x + 180, y + 254, "5 of 6 online", { size: 10.5, fill: t.chromeFg3, anchor: "end" });
+  MACHINES.forEach((m, i) => {
+    const iy = y + 282 + i * 30;
+    s += circle(x + 24, iy - 4, 3, m.offline ? t.bad : t.ok) + text(x + 38, iy, m.name, { size: 12, fill: m.offline ? t.chromeFg3 : t.chromeFg, font: MONO, weight: 500 });
+    if (m.count) s += rect(x + 156, iy - 13, 24, 18, { rx: 9, fill: t.accentSoft }) + text(x + 168, iy, m.count, { size: 10.5, fill: t.accent, weight: 600, anchor: "middle" });
+  });
+  return s;
+}
 
 function hero(t) {
   const W = 1280, H = 720;
   let s = backdrop(t, W, H);
-  s += logo(t, 466, 62, 68);
-  s += text(550, 117, "fleet", { size: 68, fill: t.fg, font: MONO, weight: 800, ls: -2 });
-  s += text(W / 2, 176, "A control panel for the computers you run.", { size: 24, fill: t.fg2, font: DISPLAY, weight: 600, anchor: "middle" });
-  const tags = [["ssh", t.blue], ["fleet-agent", t.magenta], ["terminal", t.cyan], ["wake-on-lan", t.green], ["ai proxy", t.orange], ["claude skill", t.yellow]];
-  let tw = tags.reduce((a, [l]) => a + l.length * 7.2 + 34, 0);
-  let tx = W / 2 - tw / 2;
-  for (const [l, c] of tags) {
-    s += circle(tx + 5, 211, 3.5, c) + text(tx + 14, 215.5, l, { size: 12.5, fill: t.fg4, font: MONO });
-    tx += l.length * 7.2 + 34;
-  }
-  // panel window
-  const wx = 110, wy = 252, ww = 1060, wh = 520;
-  s += `<g clip-path="url(#card)">`;
-  s += windowFrame(t, wx, wy, ww, wh, "http://homeserver:4747");
-  s += sidebar(t, wx + 1, wy + 41, wh - 42, "Overview");
-  const mx = wx + 189 + 26, my = wy + 41;
-  s += text(mx, my + 40, "Overview", { size: 20, fill: t.fg, font: DISPLAY, weight: 700 });
-  let px = mx + 112;
-  for (const [l, c] of [["5 online", "green"], ["1 offline", "fg4"], ["12 updates", "yellow"], ["1 reboot", "orange"]]) {
-    const pl = pill(t, px, my + 25, l, t[c]);
-    s += pl.svg;
-    px += pl.w + 8;
-  }
-  s += rect(wx + ww - 150, my + 22, 124, 28, { rx: 7, fill: t.blue }) + text(wx + ww - 88, my + 40.5, "+ Add machine", { size: 12, fill: t.onAccent, anchor: "middle", weight: 600 });
-  const cw = 262, ch = 168, gap = 16;
-  MACHINES.forEach((m, i) => {
-    const cx = mx + (i % 3) * (cw + gap), cy = my + 70 + Math.floor(i / 3) * (ch + gap);
-    s += machineCard(t, cx, cy, cw, ch, m);
-  });
-  s += rect(0, H - 120, W, 120, { fill: "url(#fadeDown)" });
-  s += `</g>`;
-  s += rect(0.75, 0.75, W - 1.5, H - 1.5, { rx: 23.25, stroke: "url(#edge)", sw: 1.5 });
+  s += mark(t, 503, 60, 68) + text(590, 118, "Fleet", { size: 70, fill: t.fg, weight: 600, ls: -3 });
+  s += text(W / 2, 174, "A control panel for the computers you run.", { size: 24, fill: t.fg2, weight: 500, anchor: "middle", ls: -0.4 });
+  s += text(W / 2, 208, "ssh  ·  fleet-agent  ·  terminal  ·  wake-on-lan  ·  ai proxy  ·  claude skill", { size: 13, fill: t.fg3, font: MONO, anchor: "middle" });
+
+  // The panel: black chrome holding the sidebar, and the page as a paper sheet. It runs off the bottom.
+  const x = 100, y = 248, w = 1080, h = 560;
+  s += `<g clip-path="url(#stage)">${shadow(t, x, y, w, h, 22)}${box(x, y, w, h, 22, t.chrome, t.name === "dark" ? t.line : t.chrome)}${sidebar(t, x, y)}`;
+  const px = x + 192, pw = w - 200;
+  s += box(px, y + 8, pw, h, 18, t.paper, t.name === "dark" ? t.line : t.paper);
+  s += text(px + 24, y + 50, "Overview", { size: 23, fill: t.fg, weight: 600, ls: -0.7 });
+  s += circle(px + 148, y + 43, 3, t.ok) + text(px + 157, y + 47, "5 online", { size: 12, fill: t.fg3 }) + circle(px + 220, y + 43, 3, t.bad) + text(px + 229, y + 47, "1 unreachable", { size: 12, fill: t.fg3 });
+  s += rect(px + pw - 180, y + 26, 156, 32, { rx: 16, fill: t.accent }) + text(px + pw - 164, y + 46.5, "Update machines", { size: 12, fill: t.accentInk, weight: 500 });
+  s += rect(px + pw - 62, y + 33, 28, 18, { rx: 9, fill: "#ffffff", opacity: 0.22 }) + text(px + pw - 48, y + 46, "16", { size: 10.5, fill: t.accentInk, weight: 600, anchor: "middle" });
+  const gap = 14, cw = (pw - 48 - gap * 2) / 3, ch = 174;
+  MACHINES.forEach((m, i) => (s += machineCard(t, px + 24 + (i % 3) * (cw + gap), y + 78 + Math.floor(i / 3) * (ch + gap), cw, ch, m)));
+  s += `</g>` + rect(0.5, 0.5, W - 1, H - 1, { rx: 23.5, stroke: t.line });
   return { W, H, s };
 }
 
-// Real screenshots (docs/readme/screenshots/, 1440×900 at 2×, phones 393×852 at 3×), taken from a
-// development panel with a made-up inventory around the machine it ran on.
-function shotImg(name, x, y, w, h, crop, rx = 14) {
-  const [cx, cy, cw, ch] = crop;
-  const id = `clip-${name}-${x}-${y}`;
-  return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/></clipPath>
-    <svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${cx} ${cy} ${cw} ${ch}" preserveAspectRatio="xMidYMid slice" clip-path="url(#${id})">
-      <image href="${name}.png" x="0" y="0" width="${SHOTS[name][0]}" height="${SHOTS[name][1]}"/>
-    </svg>`;
-}
+// ---------- screenshots ----------
+
+// Real screenshots (docs/readme/screenshots/<name>-<theme>.webp): 1440×900 at 2×, phones 393×852 at 3×.
 const SHOTS = {
   overview: [1440, 900], node: [1440, 900], terminal: [1440, 900], update: [1440, 900], palette: [1440, 900],
   "mobile-overview": [393, 852], "mobile-node": [393, 852],
 };
-function framed(t, x, y, w, h, name, crop, rx = 14) {
-  return `${rect(x, y + 10, w, h, { rx, fill: "#000", opacity: t === THEMES.dark ? 0.4 : 0.14 })}
-    ${shotImg(name, x, y, w, h, crop, rx)}
-    ${rect(x + 0.5, y + 0.5, w - 1, h - 1, { rx, stroke: t.line3, sw: 1 })}`;
+function shotImg(t, name, x, y, w, h, crop, rx) {
+  const id = `clip-${name}`;
+  return `<clipPath id="${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}"/></clipPath>
+    <g clip-path="url(#${id})"><svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${crop.join(" ")}" preserveAspectRatio="xMidYMid slice">
+      <image href="${name}-${t.name}.png" x="0" y="0" width="${SHOTS[name][0]}" height="${SHOTS[name][1]}"/>
+    </svg></g>`;
 }
+const framed = (t, x, y, w, h, name, crop, rx = 16) =>
+  shadow(t, x, y, w, h, rx) + shotImg(t, name, x, y, w, h, crop, rx) + rect(x + 0.5, y + 0.5, w - 1, h - 1, { rx: rx - 0.5, stroke: t.name === "dark" ? t.lineStrong : t.chrome });
 
-function screenshot(name) {
-  const make = (t) => {
-    const W = 1280, w = 1160, h = 725, H = h + 112;
-    return { W, H, s: backdrop(t, W, H) + framed(t, 60, 52, w, h, name, [0, 0, 1440, 900]), assets: [name] };
-  };
-  return make;
-}
+const screenshot = (name) => (t) => {
+  const W = 1280, w = 1168, h = 730, H = h + 112;
+  return { W, H, s: backdrop(t, W, H) + framed(t, 56, 52, w, h, name, [0, 0, 1440, 900]), assets: [name] };
+};
 
 function dialogs(t) {
   const W = 1280, H = 680;
-  let s = backdrop(t, W, H);
-  s += framed(t, 48, 56, 576, 560, "update", UPDATE_CROP, 14);
-  s += framed(t, 656, 56, 576, 560, "palette", PALETTE_CROP, 14);
+  const s = backdrop(t, W, H) + framed(t, 48, 56, 576, 560, "update", [404, 73, 632, 614]) + framed(t, 656, 56, 576, 560, "palette", [404, 97, 632, 614]);
   return { W, H, s, assets: ["update", "palette"] };
 }
-const UPDATE_CROP = [404, 92, 616, 600];
-const PALETTE_CROP = [404, 104, 616, 600];
 
 function phones(t) {
-  const W = 1280, H = 740;
+  const W = 1280, H = 740, iw = 290, ih = Math.round((iw * 852) / 393);
   let s = backdrop(t, W, H);
-  const iw = 290, ih = Math.round((290 * 852) / 393);
   for (const [i, name] of ["mobile-overview", "mobile-node"].entries()) {
-    const x = 330 + i * 330, y = 46;
-    s += rect(x - 10, y - 10 + 10, iw + 20, ih + 20, { rx: 44, fill: "#000", opacity: t === THEMES.dark ? 0.4 : 0.14 });
-    s += rect(x - 10, y - 10, iw + 20, ih + 20, { rx: 44, fill: t.raised, stroke: t.line3, sw: 1.5 });
-    s += shotImg(name, x, y, iw, ih, [0, 0, 393, 852], 34);
+    const x = 330 + i * 330, y = 54;
+    s += shadow(t, x - 9, y - 9, iw + 18, ih + 18, 44) + box(x - 9, y - 9, iw + 18, ih + 18, 44, t.chrome, t.name === "dark" ? t.lineStrong : t.chrome);
+    s += shotImg(t, name, x, y, iw, ih, [0, 0, 393, 852], 35);
   }
   return { W, H, s, assets: ["mobile-overview", "mobile-node"] };
 }
 
-// Section headings: one line of display type, the last words in the accent gradient.
-function heading(t, plain, accent) {
-  const size = 54;
-  const est = (plain.length + accent.length) * size * 0.56 + 40;
-  const W = Math.ceil(est + 120), H = 100;
-  const s = `<defs><linearGradient id="hg" gradientUnits="userSpaceOnUse" x1="${plain.length * size * 0.5}" y1="0" x2="${est}" y2="0"><stop offset="0" stop-color="${t.blue}"/><stop offset="1" stop-color="${t.magenta}"/></linearGradient></defs>
-    <text x="10" y="70" font-family="${DISPLAY}" font-size="${size}" font-weight="800" letter-spacing="-1.2" xml:space="preserve"><tspan fill="${t.fg}">${esc(plain)}</tspan><tspan fill="url(#hg)">${esc(accent)}</tspan></text>`;
-  return { W, H, s, raw: true, trim: true };
+// ---------- headings and buttons ----------
+
+// One line of display type: ink, then the last words in grey. Trimmed to its own size.
+function heading(t, plain, rest) {
+  const size = 54, W = Math.ceil((plain.length + rest.length) * size * 0.62 + 80), H = 100;
+  const s = `<text x="10" y="70" font-family="${SANS}" font-size="${size}" font-weight="600" letter-spacing="-2.2" xml:space="preserve"><tspan fill="${t.fg}">${esc(plain)}</tspan><tspan fill="${t.fg4}">${esc(rest)}</tspan></text>`;
+  return { W, H, s, trim: true };
 }
 
-function button(t, label, icon, primary) {
-  const W = 600, H = 120;
-  const tw = label.length * 10.4 + 92;
-  const fill = primary ? t.blue : t.raised;
-  const fg = primary ? t.onAccent : t.fg;
-  const icons = {
-    term: `<path d="M-8 -7 L-1 0 L-8 7" fill="none" stroke="${fg}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 7 H9" stroke="${fg}" stroke-width="2.6" stroke-linecap="round"/>`,
-    book: `<path d="M-9 -8 h6 a3 3 0 0 1 3 3 v14 a2.5 2.5 0 0 0 -2.5 -2.5 h-6.5 z M9 -8 h-6 a3 3 0 0 0 -3 3 v14 a2.5 2.5 0 0 1 2.5 -2.5 h6.5 z" fill="none" stroke="${fg}" stroke-width="2" stroke-linejoin="round"/>`,
-    agent: `<circle r="3" fill="${fg}"/><path d="M-6 -6 a8.5 8.5 0 0 0 0 12 M6 -6 a8.5 8.5 0 0 1 0 12 M-10 -10 a14 14 0 0 0 0 20 M10 -10 a14 14 0 0 1 0 20" fill="none" stroke="${fg}" stroke-width="2" stroke-linecap="round"/>`,
+function button(t, label, glyph, width, primary) {
+  const fg = primary ? t.accentInk : t.fg;
+  const glyphs = {
+    term: `<path d="M-7 -6l6 6-6 6M2 7h7"/>`,
+    book: `<path d="M-9 -8h6a3 3 0 0 1 3 3v14a2.5 2.5 0 0 0-2.5-2.5h-6.5zM9 -8h-6a3 3 0 0 0-3 3v14a2.5 2.5 0 0 1 2.5-2.5h6.5z"/>`,
+    agent: `<circle r="1.6" fill="${fg}"/><path d="M-5 -5a7 7 0 0 0 0 10M5 -5a7 7 0 0 1 0 10M-8.5 -8.5a12 12 0 0 0 0 17M8.5 -8.5a12 12 0 0 1 0 17"/>`,
   };
-  const s = `<defs><linearGradient id="bedge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.blue}" stop-opacity=".6"/><stop offset="1" stop-color="${t.magenta}" stop-opacity=".4"/></linearGradient></defs>
-    ${rect(0, 0, tw, 56, { rx: 14, fill })}
-    ${primary ? "" : rect(0.75, 0.75, tw - 1.5, 54.5, { rx: 13.25, stroke: "url(#bedge)", sw: 1.5 })}
-    <g transform="translate(34 28)">${icons[icon]}</g>
-    ${text(58, 35.5, esc(label), { size: 18, fill: fg, weight: 600 })}`;
-  return { W, H, s, raw: true, trim: true };
+  const s = `${primary ? rect(0, 0, width, 56, { rx: 28, fill: t.accent }) : box(0, 0, width, 56, 28, t.paper, t.lineStrong)}
+    <g transform="translate(34 28)" fill="none" stroke="${fg}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${glyphs[glyph]}</g>
+    ${text(56, 34.5, label, { size: 18, fill: fg, weight: 500, ls: -0.2 })}`;
+  return { W: width, H: 56, s };
 }
 
 // ---------- render ----------
@@ -317,9 +245,9 @@ const IMAGES = {
   "heading-answers": (t) => heading(t, "Straight ", "answers"),
   "heading-get": (t) => heading(t, "Get ", "Fleet"),
   "heading-build": (t) => heading(t, "Hack ", "on it"),
-  "button-docker": (t) => button(t, "Run it in Docker", "term", true),
-  "button-docs": (t) => button(t, "Read the docs", "book", false),
-  "button-agent": (t) => button(t, "fleet-agent", "agent", false),
+  "button-docker": (t) => button(t, "Run it in Docker", "term", 216, true),
+  "button-docs": (t) => button(t, "Read the docs", "book", 196, false),
+  "button-agent": (t) => button(t, "fleet-agent", "agent", 174, false),
 };
 
 const tmp = mkdtempSync(join(tmpdir(), "fleet-readme-"));
@@ -329,13 +257,13 @@ try {
     if (only.length && !only.some((o) => name.startsWith(o))) continue;
     for (const [mode, t] of Object.entries(THEMES)) {
       const { W, H, s, trim, assets = [] } = make(t);
-      for (const a of assets) execFileSync("magick", [join(OUT, "screenshots", `${a}.webp`), "-resize", `${SHOTS[a][0] * 2}x`, join(tmp, `${a}.png`)]);
+      for (const a of assets) execFileSync("magick", [join(OUT, "screenshots", `${a}-${mode}.webp`), join(tmp, `${a}-${mode}.png`)]);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${defs(t, W, H)}${s}</svg>`;
       const base = join(tmp, `${name}-${mode}`);
       writeFileSync(`${base}.svg`, svg);
       execFileSync("rsvg-convert", ["-z", String(SCALE), "-o", `${base}.png`, `${base}.svg`]);
       if (trim) execFileSync("magick", [`${base}.png`, "-trim", "+repage", `${base}.png`]);
-      execFileSync("cwebp", ["-quiet", "-q", "92", "-alpha_q", "100", `${base}.png`, "-o", join(OUT, `${name}-${mode}.webp`)]);
+      execFileSync("magick", [`${base}.png`, "-quality", "92", "-define", "webp:alpha-quality=100", "-define", "webp:method=6", join(OUT, `${name}-${mode}.webp`)]);
       const dims = execFileSync("magick", ["identify", "-format", "%wx%h", `${base}.png`]).toString();
       console.log(`${name}-${mode}.webp  ${dims}`);
     }
